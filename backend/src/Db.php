@@ -9,11 +9,19 @@ final class Db
     {
         if (self::$pdo === null) {
             $cfg = config()['db'];
-            $pdo = new PDO($cfg['dsn'], $cfg['user'], $cfg['pass'], [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ]);
+            try {
+                $pdo = new PDO($cfg['dsn'], $cfg['user'], $cfg['pass'], [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                    PDO::ATTR_EMULATE_PREPARES => false,
+                ]);
+            } catch (PDOException $e) {
+                // Своё исключение без трассировки: в трассировке PDO-конструктора был бы пароль.
+                // Наружу — только код MySQL (1045 — неверный логин/пароль, 1049 — нет такой базы).
+                $code = (int) ($e->errorInfo[1] ?? 0) ?: (int) $e->getCode();
+                error_log('DB connection failed: ' . $e->getMessage());
+                throw new HttpError(503, "Database unavailable (code {$code}). Check the db settings in config.php");
+            }
             if (self::driver($pdo) === 'sqlite') {
                 $pdo->exec('PRAGMA foreign_keys = ON');
             }
@@ -54,9 +62,11 @@ final class Db
 
     private static function tableExists(PDO $pdo, string $table): bool
     {
+        // MySQL/MariaDB не принимают параметры в SHOW TABLES при настоящих prepared statements,
+        // поэтому спрашиваем information_schema.
         $stmt = self::driver($pdo) === 'sqlite'
             ? $pdo->prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
-            : $pdo->prepare('SHOW TABLES LIKE ?');
+            : $pdo->prepare('SELECT 1 FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?');
         $stmt->execute([$table]);
         return (bool) $stmt->fetch();
     }
@@ -67,8 +77,10 @@ final class Db
             $columns = $pdo->query("PRAGMA table_info({$table})")->fetchAll();
             return in_array($column, array_column($columns, 'name'), true);
         }
-        $stmt = $pdo->prepare("SHOW COLUMNS FROM {$table} LIKE ?");
-        $stmt->execute([$column]);
+        $stmt = $pdo->prepare(
+            'SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?',
+        );
+        $stmt->execute([$table, $column]);
         return (bool) $stmt->fetch();
     }
 

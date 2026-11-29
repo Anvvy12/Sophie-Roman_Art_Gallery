@@ -45,7 +45,16 @@ export const api = {
 
   /** Настройки входа: ключ капчи, демо-режим и подсказка (из config.php на сервере). */
   authConfig: () =>
-    request<{ recaptchaSiteKey: string | null; demo: boolean; loginHint: string }>('GET', '/auth/config'),
+    request<{
+      recaptchaSiteKey: string | null
+      demo: boolean
+      loginHint: string
+      setup: { db: boolean; admin: boolean }
+    }>('GET', '/auth/config'),
+  /** Мастер первой настройки на хостинге. */
+  setupDb: (password: string) => request<void>('POST', '/setup/db', { password }),
+  setupAdmin: (fields: { username: string; password: string; email: string }) =>
+    request<void>('POST', '/setup', fields),
   me: async () => remember(await request<Session>('GET', '/auth/me')),
   login: async (username: string, password: string, captcha: string) =>
     remember(await request<Session>('POST', '/auth/login', { username, password, captcha })),

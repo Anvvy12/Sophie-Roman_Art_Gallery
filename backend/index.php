@@ -10,7 +10,8 @@
  *   POST   /auth/forgot               {login, captcha} — код сброса на почту
  *   POST   /auth/reset                {login, code, password}
  *   POST   /auth/logout
- *   POST   /setup                     {token, username, password, email?} — первый админ
+ *   POST   /setup/db                  {password} — мастер настройки: пароль базы в config.php
+ *   POST   /setup                     {username, password, email?, token?} — первый админ
  *   POST   /cards                     {title, location?, description?}
  *   PATCH  /cards/{id}                {title?, location?, description?}
  *   DELETE /cards/{id}
@@ -28,7 +29,8 @@ set_exception_handler(function (Throwable $e) {
     if ($e instanceof HttpError) {
         json_response(['error' => $e->getMessage()], $e->status);
     }
-    error_log((string) $e);
+    // Без трассировки с аргументами — в аргументах функций могут быть пароли.
+    error_log(get_class($e) . ': ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
     json_response(['error' => 'Internal server error'], 500);
 });
 
@@ -62,7 +64,13 @@ $routes = [
         'recaptchaSiteKey' => Captcha::siteKey(),
         'demo' => !empty(config()['demo']['enabled']),
         'loginHint' => (string) (config()['demo']['login_hint'] ?? ''),
+        // Нужна ли первая настройка: пароль базы и/или первый админ.
+        'setup' => Setup::state(),
     ]],
+    ['POST', '#^/setup/db$#', function () {
+        Setup::saveDbPassword((string) (read_json()['password'] ?? ''));
+        return ['ok' => true];
+    }],
     ['GET', '#^/auth/me$#', fn () => Auth::session()],
     ['POST', '#^/auth/login$#', function () {
         $data = read_json();
@@ -92,17 +100,7 @@ $routes = [
         return ['ok' => true];
     }],
     ['POST', '#^/setup$#', function () {
-        $data = read_json();
-        $token = (string) config()['setup_token'];
-        if ($token === '' || !hash_equals($token, (string) ($data['token'] ?? ''))) {
-            throw new HttpError(403, 'Setup is disabled or the token is wrong');
-        }
-        if (Db::one('SELECT id FROM users LIMIT 1')) {
-            throw new HttpError(409, 'An admin already exists');
-        }
-        $username = str_field($data, 'username', 100, true);
-        Auth::setPassword($username, (string) ($data['password'] ?? ''));
-        Auth::setEmail($username, str_field($data, 'email', 255) ?? '');
+        Setup::createAdmin(read_json());
         return ['ok' => true];
     }],
 

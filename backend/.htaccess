@@ -3,7 +3,7 @@ Options -Indexes
 RewriteEngine On
 
 # Служебные файлы и папки снаружи недоступны.
-RewriteRule ^(config\.php|config\.example\.php|dev-router\.php|\.user\.ini)$ - [F,L]
+RewriteRule ^(config\.php|config\.example\.php|dev-router\.php|\.user\.ini|error_log)$ - [F,L]
 RewriteRule ^(src|schema|bin|data|dev)(/|$) - [F,L]
 
 RewriteCond %{REQUEST_FILENAME} !-f

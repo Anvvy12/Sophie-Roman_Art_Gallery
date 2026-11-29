@@ -4,6 +4,7 @@ import { HOME_PATH } from '../router'
 import { Link } from '../components/Link'
 import type { Session } from '../types/card'
 import { Recaptcha } from './Recaptcha'
+import { SetupWizard } from './SetupWizard'
 
 type Mode = 'login' | 'forgot' | 'reset'
 
@@ -21,6 +22,7 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
   // undefined — ещё не знаем, null — капча на сервере выключена.
   const [siteKey, setSiteKey] = useState<string | null | undefined>(undefined)
   const [loginHint, setLoginHint] = useState('')
+  const [setup, setSetup] = useState<{ db: boolean; admin: boolean } | null>(null)
   const [captcha, setCaptcha] = useState('')
   const [captchaReset, setCaptchaReset] = useState(0)
 
@@ -29,6 +31,7 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
       (c) => {
         setSiteKey(c.recaptchaSiteKey)
         setLoginHint(c.loginHint)
+        setSetup(c.setup ?? null)
       },
       () => setSiteKey(null),
     )
@@ -88,6 +91,11 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
     login: ['Sign in', 'Signing in…'],
     forgot: ['Email me a code', 'Sending…'],
     reset: ['Change password', 'Saving…'],
+  }
+
+  // Хостинг ещё не настроен — показываем мастер вместо формы входа.
+  if (setup && (setup.db || setup.admin)) {
+    return <SetupWizard needsDb={setup.db} onDone={() => setSetup(null)} />
   }
 
   return (

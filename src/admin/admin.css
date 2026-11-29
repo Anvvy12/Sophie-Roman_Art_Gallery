@@ -953,3 +953,49 @@
     display: none;
   }
 }
+
+/* ---------- Мастер первой настройки ---------- */
+
+.setup-steps {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.setup-steps li {
+  counter-increment: step;
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--line);
+}
+
+.setup-steps li::before {
+  content: counter(step) '. ';
+}
+
+.setup-steps li.is-current {
+  background: var(--accent);
+  color: #fff;
+}
+
+.setup-steps li.is-done {
+  background: #e3f3e6;
+  color: #2c6b3a;
+}
+
+.setup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.setup-form .admin__hint {
+  margin: 0;
+}
