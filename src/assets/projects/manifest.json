@@ -1,4 +1,13 @@
 {
+  "architecture": {
+    "images": [
+      "01.webp",
+      "02.webp"
+    ],
+    "video": null,
+    "width": 1360,
+    "height": 956
+  },
   "adrum": {
     "images": [
       "01.webp",
@@ -21,37 +30,13 @@
     "width": 1280,
     "height": 720
   },
-  "my-life": {
-    "images": [
-      "01.webp",
-      "02.webp",
-      "03.webp",
-      "04.webp",
-      "05.webp"
-    ],
-    "video": null,
-    "width": 1280,
-    "height": 960
-  },
-  "architecture": {
+  "drawings": {
     "images": [
       "01.webp",
       "02.webp"
     ],
     "video": null,
-    "width": 1360,
-    "height": 956
-  },
-  "vyshnevyi-viter": {
-    "images": [
-      "01.webp",
-      "02.webp",
-      "03.webp",
-      "04.webp",
-      "05.webp"
-    ],
-    "video": null,
-    "width": 1120,
+    "width": 987,
     "height": 1400
   },
   "men": {
@@ -129,6 +114,18 @@
     "width": 1382,
     "height": 1400
   },
+  "vyshnevyi-viter": {
+    "images": [
+      "01.webp",
+      "02.webp",
+      "03.webp",
+      "04.webp",
+      "05.webp"
+    ],
+    "video": null,
+    "width": 1120,
+    "height": 1400
+  },
   "women": {
     "images": [
       "01.webp",
@@ -142,6 +139,18 @@
     "video": null,
     "width": 1033,
     "height": 1400
+  },
+  "my-life": {
+    "images": [
+      "01.webp",
+      "02.webp",
+      "03.webp",
+      "04.webp",
+      "05.webp"
+    ],
+    "video": null,
+    "width": 1280,
+    "height": 960
   },
   "office-plankton": {
     "images": [

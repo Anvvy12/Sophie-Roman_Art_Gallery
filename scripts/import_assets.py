@@ -49,6 +49,8 @@ SLUGS = {
     "WOMEN": "women",
     "Photo scans": "photo-scans",
     "mixed media": "mixed-media",
+    # После WOMEN: в «WOMEN _ Ink drawings» тоже есть слово «drawings».
+    "Drawings": "drawings",
 }
 
 

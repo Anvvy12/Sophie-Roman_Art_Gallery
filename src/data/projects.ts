@@ -131,6 +131,10 @@ export const projects: Project[] = [
     title: 'Mixed media on paper',
   },
   {
+    id: 'drawings',
+    title: 'Drawings',
+  },
+  {
     id: 'sketches',
     title: 'Sketches',
     subtitle: 'Drawings',
