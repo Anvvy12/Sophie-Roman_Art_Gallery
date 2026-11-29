@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, errorMessage as message } from '../api/client'
-import { DEMO_LOGIN } from '../config'
 import { HOME_PATH } from '../router'
 import { Link } from '../components/Link'
 import type { Session } from '../types/card'
@@ -92,12 +91,6 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
       <form className="panel login" onSubmit={submit}>
         <h1>{titles[mode]}</h1>
 
-        {import.meta.env.MODE === 'demo' && mode === 'login' && (
-          <p className="form-notice form-notice--demo">
-            <b>Demo</b> — username <code>{DEMO_LOGIN.username}</code>, password <code>{DEMO_LOGIN.password}</code>. Changes
-            stay in this browser tab and reset on reload.
-          </p>
-        )}
         {notice && <p className="form-notice">{notice}</p>}
         {mode === 'forgot' && (
           <p className="admin__hint">Enter your username and we’ll email a 6-digit code to the admin address.</p>

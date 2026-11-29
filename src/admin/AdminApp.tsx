@@ -182,11 +182,6 @@ export default function AdminApp() {
         <Link href={HOME_PATH} className="admin-header__logo" title="Open the site">
           Sophie Roman
         </Link>
-        {import.meta.env.MODE === 'demo' && (
-          <span className="demo-badge" title="Demo: changes stay in this browser tab and reset on reload">
-            Demo
-          </span>
-        )}
         <span className="admin-header__history">
           <button
             type="button"

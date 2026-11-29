@@ -9,6 +9,27 @@ final class HttpError extends RuntimeException
     }
 }
 
+/**
+ * Ответ, который браузер может кешировать: отдаём ETag (отпечаток содержимого).
+ * В следующий раз браузер пришлёт If-None-Match, и если данные не менялись —
+ * ответим 304 без тела. Cache-Control: no-cache = «храни, но перед показом перепроверь».
+ */
+function json_cached_response(mixed $data): never
+{
+    $body = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $etag = 'W/"' . substr(sha1($body), 0, 20) . '"';
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-cache');
+    header("ETag: {$etag}");
+    $sent = array_map('trim', explode(',', (string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? '')));
+    if (in_array($etag, $sent, true)) {
+        http_response_code(304);
+        exit;
+    }
+    echo $body;
+    exit;
+}
+
 function json_response(mixed $data, int $status = 200): never
 {
     http_response_code($status);

@@ -55,7 +55,8 @@ if ($base !== '' && str_starts_with($path, $base)) {
 $path = '/' . trim($path, '/');
 
 $routes = [
-    ['GET', '#^/cards$#', fn () => Cards::list()],
+    // Публичный список — с ETag: при неизменных данных браузер получает короткий 304.
+    ['GET', '#^/cards$#', fn () => Cards::list(), 'cache'],
 
     ['GET', '#^/auth/config$#', fn () => ['recaptchaSiteKey' => Captcha::siteKey()]],
     ['GET', '#^/auth/me$#', fn () => Auth::session()],
@@ -130,6 +131,9 @@ foreach ($routes as $route) {
         Auth::requireAdmin();
     }
     $args = array_map('intval', array_slice($m, 1));
+    if (($route[3] ?? null) === 'cache') {
+        json_cached_response($handler(...$args));
+    }
     json_response($handler(...$args));
 }
 

@@ -9,4 +9,7 @@ Options -Indexes -ExecCGI
     # а если файл открыть напрямую — он в «песочнице» без скриптов.
     Header set X-Content-Type-Options "nosniff"
     Header set Content-Security-Policy "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox"
+    # Имя файла случайное и никогда не перезаписывается (новая загрузка = новое имя),
+    # поэтому фото и видео можно хранить в кеше браузера год без перепроверки.
+    Header set Cache-Control "public, max-age=31536000, immutable"
 </IfModule>

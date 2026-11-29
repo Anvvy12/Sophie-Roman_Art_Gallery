@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { api } from '../api/client'
+import { api, ApiError, errorMessage } from '../api/client'
 import type { Card } from '../types/card'
 import { Thumb } from './Thumb'
 import { useConfirm } from './useConfirm'
@@ -32,7 +32,18 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
   const [location, setLocation] = useState(card.location)
   const [description, setDescription] = useState(card.description)
   const [saving, setSaving] = useState(false)
-  const { items, busy, upload } = useUploads(onSaved, onError)
+  // Ошибки показываем прямо в окне: хедер с общим сообщением закрыт затемнением модалки.
+  const [failure, setFailure] = useState<string | null>(null)
+  const failureRef = useRef<HTMLParagraphElement>(null)
+  // Окно может быть прокручено к кнопке Save — подкручиваем к сообщению, чтобы его точно увидели.
+  useEffect(() => {
+    if (failure) failureRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [failure])
+  const fail = (e: unknown) => {
+    if (e instanceof ApiError && e.status === 401) return onError(e) // сессия истекла — админка покажет вход
+    setFailure(errorMessage(e))
+  }
+  const { items, busy, upload } = useUploads(onSaved, fail)
   const [confirm, confirmElement] = useConfirm()
 
   // Если тексты карточки поменялись снаружи (отмена в хедере) — подтягиваем их в поля.
@@ -45,12 +56,16 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
     setDescription(card.description)
   }
 
-  const run = async (action: () => Promise<unknown>) => {
+  /** true — получилось; при ошибке показывает её в окне. */
+  const run = async (action: () => Promise<unknown>): Promise<boolean> => {
+    setFailure(null)
     try {
       const result = await action()
       if (result && typeof result === 'object' && 'id' in result) onSaved(result as Card)
+      return true
     } catch (e) {
-      onError(e)
+      fail(e)
+      return false
     }
   }
 
@@ -82,12 +97,7 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
       danger: true,
     })
     if (!ok) return
-    try {
-      await api.deleteCard(card.id)
-      onDeleted(card.id)
-    } catch (e) {
-      onError(e)
-    }
+    if (await run(() => api.deleteCard(card.id))) onDeleted(card.id)
   }
 
   const pick = (role: 'main' | 'secondary') => (e: ChangeEvent<HTMLInputElement>) => {
@@ -120,6 +130,15 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
             ✕
           </button>
         </header>
+
+        {failure && (
+          <p ref={failureRef} className="form-error modal__error" role="alert">
+            {failure}
+            <button type="button" className="btn btn--link" onClick={() => setFailure(null)}>
+              Dismiss
+            </button>
+          </p>
+        )}
 
         <div className="card-form">
           <div className="card-form__main">
@@ -155,7 +174,14 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
                 placeholder="Personal art exhibition, TAM art space"
               />
             </label>
-            <button type="submit" className="btn btn--primary" disabled={saving || !dirty || !title.trim()}>
+            <button
+              type="submit"
+              className="btn btn--primary"
+              disabled={saving || !dirty || !title.trim()}
+              // Не забираем фокус у поля: на телефоне иначе прячется клавиатура, окно «прыгает»
+              // и нажатие может прийтись мимо кнопки.
+              onMouseDown={(e) => e.preventDefault()}
+            >
               {saving ? 'Saving…' : dirty ? 'Save' : 'Saved'}
             </button>
           </form>

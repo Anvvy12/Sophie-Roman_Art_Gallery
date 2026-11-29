@@ -38,15 +38,3 @@ Vite проксирует `/api` на PHP, поэтому локально вс�
 
 `scripts/import_assets.py` собирает фото из выгрузки Google Drive в `src/assets/projects/`
 (WebP, сжатое видео). `backend/bin/seed.php` заливает их в базу.
-
-## GitHub Pages (демо без сервера)
-
-Сайт на GitHub Pages собирается в демо-режиме: вместо PHP API работает имитация в браузере с теми же 15 проектами.
-Вход в админку — `demo` / `demo1234` (подсказка есть на форме). Изменения живут во вкладке и сбрасываются
-при перезагрузке. В обычную сборку для хостинга (`npm run build`) демо-код и фото не попадают.
-
-```powershell
-npm.cmd run deploy   # собрать в демо-режиме и выложить на GitHub Pages (ветка gh-pages целиком заменяется)
-```
-
-Сайт: https://anvvy12.github.io/Sophie-Roman_Art_Gallery/ · админка: https://anvvy12.github.io/Sophie-Roman_Art_Gallery/admin

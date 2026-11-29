@@ -20,3 +20,27 @@ RewriteRule ^ index.html [L]
     # Когда сайт уже точно работает по HTTPS — раскомментируй (браузеры запомнят «только https»):
     # Header always set Strict-Transport-Security "max-age=31536000"
 </IfModule>
+
+# ---------- Кеширование ----------
+<IfModule mod_headers.c>
+    # Файлы сборки в /assets/ содержат хеш в имени (index-a1b2c3.js): при любом изменении
+    # меняется имя, поэтому браузер хранит их год и не перепроверяет.
+    SetEnvIf Request_URI "^/assets/" HASHED_ASSET
+    Header set Cache-Control "public, max-age=31536000, immutable" env=HASHED_ASSET
+
+    # index.html (и все адреса приложения вроде /admin) всегда перепроверяется:
+    # в нём ссылки на свежие файлы сборки после обновления сайта.
+    <FilesMatch "\.html$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+
+    # Иконки без хеша в имени — на неделю.
+    <FilesMatch "\.(svg|ico|png)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+</IfModule>
+
+# ---------- Сжатие текстовых файлов ----------
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml
+</IfModule>

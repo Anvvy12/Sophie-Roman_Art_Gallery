@@ -107,7 +107,7 @@ export const api = {
 }
 
 /** Размеры видео читаем в браузере — серверу на shared-хостинге нечем их узнать. */
-export function readVideoSize(file: File): Promise<{ width: number; height: number } | null> {
+function readVideoSize(file: File): Promise<{ width: number; height: number } | null> {
   if (!file.type.startsWith('video/')) return Promise.resolve(null)
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file)
