@@ -22,11 +22,11 @@ function loadRecaptcha(): Promise<Grecaptcha> {
   loader ??= new Promise((resolve, reject) => {
     window.onRecaptchaLoad = () => resolve(window.grecaptcha!)
     const script = document.createElement('script')
-    script.src = 'https://www.google.com/recaptcha/api.js?onload=onRecaptchaLoad&render=explicit&hl=ru'
+    script.src = 'https://www.google.com/recaptcha/api.js?onload=onRecaptchaLoad&render=explicit&hl=en'
     script.async = true
     script.onerror = () => {
       loader = null
-      reject(new Error('reCAPTCHA не загрузилась'))
+      reject(new Error('reCAPTCHA failed to load'))
     }
     document.head.appendChild(script)
   })
@@ -57,12 +57,12 @@ export function Recaptcha({ siteKey, onChange, resetSignal, onError }: Props) {
         if (cancelled || !ref.current || widget.current !== null) return
         widget.current = g.render(ref.current, {
           sitekey: siteKey,
-          hl: 'ru',
+          hl: 'en',
           callback: (token) => handlers.current.onChange(token),
           'expired-callback': () => handlers.current.onChange(''),
         })
       },
-      () => handlers.current.onError('Не удалось загрузить капчу Google. Проверь интернет и обнови страницу.'),
+      () => handlers.current.onError('Couldn’t load Google reCAPTCHA. Check your connection and reload the page.'),
     )
     return () => {
       cancelled = true

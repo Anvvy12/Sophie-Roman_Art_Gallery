@@ -15,7 +15,7 @@ interface Options {
 export function useConfirm() {
   const [request, setRequest] = useState<ConfirmRequest | null>(null)
 
-  const confirm = (text: string, { okLabel = 'Да', danger = false }: Options = {}) =>
+  const confirm = (text: string, { okLabel = 'OK', danger = false }: Options = {}) =>
     new Promise<boolean>((resolve) => setRequest({ text, okLabel, danger, resolve }))
 
   const element = request && (

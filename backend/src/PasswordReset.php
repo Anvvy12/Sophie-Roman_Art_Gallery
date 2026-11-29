@@ -10,7 +10,7 @@ final class PasswordReset
     private const REQUEST_WINDOW = 15 * 60;
 
     /** Ответ одинаковый, есть пользователь или нет — чтобы по форме нельзя было подбирать логины. */
-    public const SENT = 'Если такой пользователь есть, мы отправили код на его почту. Код действует 15 минут.';
+    public const SENT = 'If that user exists, we’ve emailed them a code. It’s valid for 15 minutes.';
 
     private static function findUser(string $login): ?array
     {
@@ -26,7 +26,7 @@ final class PasswordReset
             [$ip, $since],
         )['n'];
         if ($recent >= self::MAX_REQUESTS) {
-            throw new HttpError(429, 'Код уже отправляли несколько раз. Попробуй через 15 минут');
+            throw new HttpError(429, 'A code was already sent several times. Try again in 15 minutes');
         }
         Db::insert('INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)', [$ip, time()]);
 
@@ -36,7 +36,7 @@ final class PasswordReset
         }
         $email = $user['email'] !== '' ? $user['email'] : (string) (config()['admin_email'] ?? '');
         if ($email === '') {
-            error_log("Сброс пароля: у пользователя {$user['username']} не указана почта");
+            error_log("Password reset: user {$user['username']} has no email");
             return;
         }
 
@@ -52,21 +52,21 @@ final class PasswordReset
         try {
             Mailer::send(
                 $email,
-                "Код для сброса пароля: {$code}",
-                "Код для сброса пароля в админке Sophie Roman: {$code}\n\n"
-                . "Логин: {$user['username']}\n"
-                . "Код действует 15 минут.\n\n"
-                . "Если вы не запрашивали сброс пароля — просто проигнорируйте это письмо.\n",
+                "Your password reset code: {$code}",
+                "Your code to reset the Sophie Roman admin password: {$code}\n\n"
+                . "Username: {$user['username']}\n"
+                . "The code is valid for 15 minutes.\n\n"
+                . "If you didn’t ask to reset your password, just ignore this email.\n",
             );
         } catch (Throwable $e) {
-            error_log('Сброс пароля: письмо не отправлено — ' . $e->getMessage());
-            throw new HttpError(500, 'Не удалось отправить письмо. Проверь настройки почты на сервере');
+            error_log('Password reset: email not sent — ' . $e->getMessage());
+            throw new HttpError(500, 'Couldn’t send the email. Check the mail settings on the server');
         }
     }
 
     public static function confirm(string $login, string $code, string $password): void
     {
-        $invalid = new HttpError(422, 'Неверный или просроченный код');
+        $invalid = new HttpError(422, 'Wrong or expired code');
         $user = self::findUser($login);
         if ($user === null) {
             throw $invalid;
@@ -76,7 +76,7 @@ final class PasswordReset
             throw $invalid;
         }
         if ((int) $reset['attempts'] >= self::MAX_CODE_ATTEMPTS) {
-            throw new HttpError(429, 'Слишком много неверных попыток. Запроси новый код');
+            throw new HttpError(429, 'Too many wrong attempts. Request a new code');
         }
         if (!password_verify(trim($code), $reset['code_hash'])) {
             Db::run('UPDATE password_resets SET attempts = attempts + 1 WHERE id = ?', [$reset['id']]);

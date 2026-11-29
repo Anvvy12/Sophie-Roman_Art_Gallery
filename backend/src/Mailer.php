@@ -14,10 +14,10 @@ final class Mailer
         $cfg = config()['mail'] ?? ['transport' => 'log'];
         $from = (string) ($cfg['from'] ?? '');
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            throw new RuntimeException("Некорректный адрес получателя: {$to}");
+            throw new RuntimeException("Invalid recipient address: {$to}");
         }
         if ($cfg['transport'] !== 'log' && !filter_var($from, FILTER_VALIDATE_EMAIL)) {
-            throw new RuntimeException('В config.php не указан mail.from');
+            throw new RuntimeException('mail.from is not set in config.php');
         }
 
         $message = self::build($from ?: 'no-reply@localhost', (string) ($cfg['from_name'] ?? 'Sophie Roman'), $to, $subject, $text);
@@ -26,7 +26,7 @@ final class Mailer
             'log' => self::log($message),
             'mail' => self::mail($from, $to, $subject, $message),
             'smtp' => self::smtp($cfg, $from, $to, $message),
-            default => throw new RuntimeException('Неизвестный mail.transport: ' . $cfg['transport']),
+            default => throw new RuntimeException('Unknown mail.transport: ' . $cfg['transport']),
         };
     }
 
@@ -69,7 +69,7 @@ final class Mailer
         // To и Subject mail() добавляет сама — убираем их из заголовков.
         $headers = preg_replace('/^(To|Subject): .*\r\n/m', '', $headers . "\r\n");
         if (!mail($to, self::encode($subject), $body, rtrim($headers), "-f{$from}")) {
-            throw new RuntimeException('mail() не смогла отправить письмо');
+            throw new RuntimeException('mail() failed to send the message');
         }
     }
 
@@ -80,7 +80,7 @@ final class Mailer
         $port = (int) ($cfg['port'] ?? 465);
         $fp = stream_socket_client(($secure === 'ssl' ? 'ssl://' : 'tcp://') . "{$host}:{$port}", $errno, $errstr, 15);
         if (!$fp) {
-            throw new RuntimeException("SMTP: не удалось подключиться к {$host}:{$port} — {$errstr}");
+            throw new RuntimeException("SMTP: can’t connect to {$host}:{$port} — {$errstr}");
         }
         stream_set_timeout($fp, 20);
 
@@ -108,7 +108,7 @@ final class Mailer
             if ($secure === 'tls') {
                 $command('STARTTLS', [220]);
                 if (!stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
-                    throw new RuntimeException('SMTP: не удалось включить TLS');
+                    throw new RuntimeException('SMTP: failed to enable TLS');
                 }
                 $command($ehlo, [250]);
             }

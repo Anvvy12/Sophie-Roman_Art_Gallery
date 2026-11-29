@@ -13,7 +13,7 @@ export class ApiError extends Error {
 /** Текст ошибки для показа пользователю. */
 export function errorMessage(e: unknown): string {
   if (e instanceof ApiError) return e.message
-  return 'Что-то пошло не так, попробуй ещё раз'
+  return 'Something went wrong, please try again'
 }
 
 /** CSRF-токен из ответа login / me — нужен для всех изменяющих запросов. */
@@ -31,7 +31,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new ApiError(res.status, data.error ?? `Ошибка ${res.status}`)
+  if (!res.ok) throw new ApiError(res.status, data.error ?? `Error ${res.status}`)
   return data as T
 }
 
@@ -97,9 +97,9 @@ export const api = {
             /* не JSON — например, лимит размера на сервере */
           }
           if (xhr.status >= 200 && xhr.status < 300) resolve(data as Card)
-          else reject(new ApiError(xhr.status, data.error ?? `Ошибка загрузки ${xhr.status}`))
+          else reject(new ApiError(xhr.status, data.error ?? `Upload failed (${xhr.status})`))
         }
-        xhr.onerror = () => reject(new ApiError(0, 'Сеть недоступна'))
+        xhr.onerror = () => reject(new ApiError(0, 'Network error — check your connection'))
         xhr.send(form)
       })
     })

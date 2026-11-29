@@ -71,14 +71,14 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
   }
 
   const close = async () => {
-    if (dirty && !(await confirm('Есть несохранённые изменения в текстах. Закрыть без сохранения?', { okLabel: 'Закрыть' })))
+    if (dirty && !(await confirm('You have unsaved text changes. Close without saving?', { okLabel: 'Close' })))
       return
     ref.current?.close()
   }
 
   const remove = async () => {
-    const ok = await confirm(`Удалить «${card.title}» вместе со всеми файлами? Это нельзя отменить.`, {
-      okLabel: 'Удалить',
+    const ok = await confirm(`Delete “${card.title}” and all its files? This can’t be undone.`, {
+      okLabel: 'Delete',
       danger: true,
     })
     if (!ok) return
@@ -116,7 +116,7 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
       <div className="modal__body">
         <header className="modal__head">
           <h2 id="card-modal-title">{card.title}</h2>
-          <button type="button" className="btn btn--icon" onClick={close} aria-label="Закрыть">
+          <button type="button" className="btn btn--icon" onClick={close} aria-label="Close">
             ✕
           </button>
         </header>
@@ -125,19 +125,19 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
           <div className="card-form__main">
             <Thumb media={card.main} className="thumb thumb--main" />
             <label className={`btn btn--wide${busy ? ' is-disabled' : ''}`}>
-              {card.main ? 'Заменить лицевую' : 'Загрузить лицевую'}
+              {card.main ? 'Replace main file' : 'Upload main file'}
               <input type="file" accept={ACCEPT} hidden disabled={busy} onChange={pick('main')} />
             </label>
-            <p className="admin__hint">Показывается на сайте по умолчанию. Видео играет само, без звука.</p>
+            <p className="admin__hint">Shown on the site by default. Videos play on their own, muted.</p>
           </div>
 
           <form className="card-form__fields" onSubmit={save}>
             <label className="field">
-              <span>Название *</span>
+              <span>Title *</span>
               <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
             </label>
             <label className="field">
-              <span>Локация</span>
+              <span>Location</span>
               <input
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
@@ -146,7 +146,7 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
               />
             </label>
             <label className="field">
-              <span>Описание</span>
+              <span>Description</span>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -156,14 +156,14 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
               />
             </label>
             <button type="submit" className="btn btn--primary" disabled={saving || !dirty || !title.trim()}>
-              {saving ? 'Сохраняем…' : dirty ? 'Сохранить' : 'Сохранено'}
+              {saving ? 'Saving…' : dirty ? 'Save' : 'Saved'}
             </button>
           </form>
         </div>
 
         <section className="card-form__hover">
-          <h3>При наведении</h3>
-          <p className="admin__hint">Листаются по очереди, когда на карточку наводят курсор. Порядок — перетаскиванием.</p>
+          <h3>On hover</h3>
+          <p className="admin__hint">These play one after another when the cursor is over the card. Drag to reorder.</p>
           <ul className="media-grid">
             {ordered.map((media, i) => (
               <li key={media.id} className="media-grid__item" {...itemProps(media.id)}>
@@ -171,14 +171,14 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
                 <Thumb media={media} />
                 <div className="media-grid__actions">
                   <button type="button" className="btn btn--small" onClick={() => run(() => actions.makeMain(card, media.id))}>
-                    Сделать лицевой
+                    Make main
                   </button>
                   <button
                     type="button"
                     className="btn btn--small btn--danger"
-                    aria-label="Удалить файл"
+                    aria-label="Delete file"
                     onClick={async () =>
-                      (await confirm('Удалить этот файл? Это нельзя отменить.', { okLabel: 'Удалить', danger: true })) &&
+                      (await confirm('Delete this file? This can’t be undone.', { okLabel: 'Delete', danger: true })) &&
                       run(() => api.deleteMedia(media.id))
                     }
                   >
@@ -189,8 +189,8 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
             ))}
             <li>
               <label className={`media-grid__add${busy ? ' is-disabled' : ''}`}>
-                + Добавить
-                <span>фото, GIF, видео</span>
+                + Add files
+                <span>photos, GIFs, videos</span>
                 <input type="file" accept={ACCEPT} multiple hidden disabled={busy} onChange={pick('secondary')} />
               </label>
             </li>
@@ -211,14 +211,14 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
         <footer className="modal__foot">
           <span className="modal__move">
             <button type="button" className="btn" onClick={() => onMove(-1)} disabled={isFirst}>
-              ← Раньше
+              ← Earlier
             </button>
             <button type="button" className="btn" onClick={() => onMove(1)} disabled={isLast}>
-              Позже →
+              Later →
             </button>
           </span>
           <button type="button" className="btn btn--danger" onClick={remove}>
-            Удалить карточку
+            Delete card
           </button>
         </footer>
       </div>

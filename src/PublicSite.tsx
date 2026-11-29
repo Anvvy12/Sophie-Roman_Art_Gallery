@@ -15,7 +15,7 @@ export function PublicSite() {
   return (
     <>
       <Header />
-      {error && <p className="status">Не удалось загрузить работы. Обнови страницу чуть позже.</p>}
+      {error && <p className="status">Couldn’t load the works. Please refresh the page in a moment.</p>}
       {cards && <ProjectGrid cards={cards} />}
     </>
   )

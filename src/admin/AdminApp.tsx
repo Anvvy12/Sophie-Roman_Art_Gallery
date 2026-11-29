@@ -4,13 +4,14 @@ import { ProjectGrid } from '../components/ProjectGrid'
 import { HOME_PATH } from '../router'
 import type { Card, Session } from '../types/card'
 import { CardModal, type CardActions } from './CardModal'
+import { HelpModal } from './HelpModal'
 import { LoginForm } from './LoginForm'
 import { useDragOrder } from './useDragOrder'
 import { useHistory } from './useHistory'
 import { ACCEPT, useUploads } from './useUploads'
 import './admin.css'
 
-const NEW_TITLE = 'Новая работа'
+const NEW_TITLE = 'New work'
 
 /** Старый порядок, подогнанный под текущий набор id (карточки могли добавить или удалить). */
 function normalize(order: number[], current: number[]): number[] {
@@ -23,6 +24,7 @@ export default function AdminApp() {
   const [cards, setCards] = useState<Card[]>([])
   const [openId, setOpenId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [helpOpen, setHelpOpen] = useState(false)
   const newFileRef = useRef<HTMLInputElement>(null)
   // Актуальные карточки для отмены действий, записанных раньше.
   const cardsRef = useRef<Card[]>([])
@@ -62,7 +64,7 @@ export default function AdminApp() {
     setCards(ids.map((id) => previous.find((c) => c.id === id)!))
     try {
       setCards(await api.reorderCards(ids))
-      history.record({ label: 'порядок карточек', undo: () => applyOrder(before), redo: () => applyOrder(ids) })
+      history.record({ label: 'card order', undo: () => applyOrder(before), redo: () => applyOrder(ids) })
     } catch (e) {
       setCards(previous)
       onError(e)
@@ -74,7 +76,7 @@ export default function AdminApp() {
       const before = { title: card.title, location: card.location, description: card.description }
       upsert(await api.updateCard(card.id, fields))
       history.record({
-        label: `текст «${fields.title}»`,
+        label: `text of “${fields.title}”`,
         undo: async () => upsert(await api.updateCard(card.id, before)),
         redo: async () => upsert(await api.updateCard(card.id, fields)),
       })
@@ -87,7 +89,7 @@ export default function AdminApp() {
         upsert(await api.reorderMedia(card.id, normalize(order, current)))
       }
       upsert(await api.reorderMedia(card.id, ids))
-      history.record({ label: `порядок фото «${card.title}»`, undo: () => apply(before), redo: () => apply(ids) })
+      history.record({ label: `hover order of “${card.title}”`, undo: () => apply(before), redo: () => apply(ids) })
     },
     async makeMain(card, mediaId) {
       const beforeMain = card.main?.id
@@ -101,7 +103,7 @@ export default function AdminApp() {
         upsert(await api.reorderMedia(card.id, secondary))
       }
       history.record({
-        label: `лицевая «${card.title}»`,
+        label: `main file of “${card.title}”`,
         undo: () => swap(beforeMain, beforeSecondary),
         redo: () => swap(mediaId, afterSecondary),
       })
@@ -128,7 +130,7 @@ export default function AdminApp() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  if (!session) return <div className="admin admin--center">{error ?? 'Загрузка…'}</div>
+  if (!session) return <div className="admin admin--center">{error ?? 'Loading…'}</div>
   if (!user) return <LoginForm onLogin={setSession} />
 
   const open = cards.find((c) => c.id === openId) ?? null
@@ -164,12 +166,12 @@ export default function AdminApp() {
   }
 
   const current = uploads.find((u) => u.progress < 1) ?? uploads[uploads.length - 1]
-  const progress = current ? `Загрузка ${Math.round(current.progress * 100)}%` : null
+  const progress = current ? `Uploading ${Math.round(current.progress * 100)}%` : null
 
   return (
     <div className="admin admin--grid">
       <header className="admin-header">
-        <a href={HOME_PATH} className="admin-header__logo" title="Открыть сайт">
+        <a href={HOME_PATH} className="admin-header__logo" title="Open the site">
           Sophie Roman
         </a>
         <span className="admin-header__history">
@@ -178,8 +180,8 @@ export default function AdminApp() {
             className="btn btn--icon"
             onClick={history.undo}
             disabled={!history.canUndo}
-            title={history.undoLabel ? `Отменить: ${history.undoLabel} (Ctrl+Z)` : 'Нечего отменять'}
-            aria-label="Отменить"
+            title={history.undoLabel ? `Undo: ${history.undoLabel} (Ctrl+Z)` : 'Nothing to undo'}
+            aria-label="Undo"
           >
             ↶
           </button>
@@ -188,26 +190,35 @@ export default function AdminApp() {
             className="btn btn--icon"
             onClick={history.redo}
             disabled={!history.canRedo}
-            title={history.redoLabel ? `Повторить: ${history.redoLabel} (Ctrl+Shift+Z)` : 'Нечего повторять'}
-            aria-label="Повторить"
+            title={history.redoLabel ? `Redo: ${history.redoLabel} (Ctrl+Shift+Z)` : 'Nothing to redo'}
+            aria-label="Redo"
           >
             ↷
           </button>
         </span>
         <p className="admin-header__hint">
-          Нажми на карточку, чтобы редактировать. Перетаскивай карточки, чтобы поменять порядок.
+          Click a card to edit it. Drag cards to change their order.
         </p>
         <span className="admin-header__end">
           {progress && <span className="admin-header__status">{progress}</span>}
-          <button type="button" className="btn" onClick={logout} title={`Вход: ${user.username}`}>
-            Выйти
+          <button
+            type="button"
+            className="btn btn--icon btn--help"
+            onClick={() => setHelpOpen(true)}
+            title="Help: what you can do here"
+            aria-label="Help"
+          >
+            ?
+          </button>
+          <button type="button" className="btn" onClick={logout} title={`Signed in as ${user.username}`}>
+            Sign out
           </button>
         </span>
         {error && (
           <p className="admin__error" role="alert">
             {error}{' '}
             <button type="button" className="btn btn--link" onClick={() => setError(null)}>
-              Закрыть
+              Dismiss
             </button>
           </p>
         )}
@@ -225,7 +236,7 @@ export default function AdminApp() {
               onClick={() => setOpenId(card.id)}
               role="button"
               tabIndex={0}
-              aria-label={`Редактировать «${card.title}»`}
+              aria-label={`Edit “${card.title}”`}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setOpenId(card.id))}
             >
               {node}
@@ -239,13 +250,15 @@ export default function AdminApp() {
               onClick={() => newFileRef.current?.click()}
             >
               <span className="card-placeholder__plus">+</span>
-              Новая работа
-              <span className="card-placeholder__hint">лицевое фото, GIF или видео</span>
+              New work
+              <span className="card-placeholder__hint">main photo, GIF or video</span>
             </button>
           }
         />
       </div>
       <input ref={newFileRef} type="file" accept={ACCEPT} hidden onChange={createFromFile} />
+
+      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
 
       {open && (
         <CardModal

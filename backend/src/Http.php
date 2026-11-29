@@ -27,7 +27,7 @@ function read_json(): array
     }
     $data = json_decode($raw, true);
     if (!is_array($data)) {
-        throw new HttpError(400, 'Некорректный JSON');
+        throw new HttpError(400, 'Invalid JSON');
     }
     return $data;
 }
@@ -37,19 +37,19 @@ function str_field(array $data, string $key, int $max, bool $required = false): 
 {
     if (!array_key_exists($key, $data)) {
         if ($required) {
-            throw new HttpError(422, "Поле «{$key}» обязательно");
+            throw new HttpError(422, "Field \"{$key}\" is required");
         }
         return null;
     }
     if (!is_string($data[$key])) {
-        throw new HttpError(422, "Поле «{$key}» должно быть строкой");
+        throw new HttpError(422, "Field \"{$key}\" must be text");
     }
     $value = trim($data[$key]);
     if ($required && $value === '') {
-        throw new HttpError(422, "Поле «{$key}» не может быть пустым");
+        throw new HttpError(422, "Field \"{$key}\" can’t be empty");
     }
     if (mb_strlen($value) > $max) {
-        throw new HttpError(422, "Поле «{$key}» длиннее {$max} символов");
+        throw new HttpError(422, "Field \"{$key}\" is longer than {$max} characters");
     }
     return $value;
 }
@@ -59,17 +59,17 @@ function id_list(array $data, string $key): array
 {
     $ids = $data[$key] ?? null;
     if (!is_array($ids)) {
-        throw new HttpError(422, "Поле «{$key}» должно быть массивом id");
+        throw new HttpError(422, "Field \"{$key}\" must be a list of ids");
     }
     $result = [];
     foreach ($ids as $id) {
         if (!is_int($id)) {
-            throw new HttpError(422, "Поле «{$key}» должно содержать только числа");
+            throw new HttpError(422, "Field \"{$key}\" must contain only numbers");
         }
         $result[] = $id;
     }
     if (count($result) !== count(array_unique($result))) {
-        throw new HttpError(422, "В «{$key}» есть повторяющиеся id");
+        throw new HttpError(422, "Field \"{$key}\" has duplicate ids");
     }
     return $result;
 }

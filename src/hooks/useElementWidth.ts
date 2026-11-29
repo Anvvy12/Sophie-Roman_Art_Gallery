@@ -7,6 +7,8 @@ export function useElementWidth(ref: RefObject<HTMLElement | null>): number {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
+    // Сразу меряем сами: ResizeObserver в фоновой вкладке может сработать с задержкой.
+    setWidth(el.clientWidth)
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
     observer.observe(el)
     return () => observer.disconnect()

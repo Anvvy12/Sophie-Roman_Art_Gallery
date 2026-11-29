@@ -29,7 +29,7 @@ set_exception_handler(function (Throwable $e) {
         json_response(['error' => $e->getMessage()], $e->status);
     }
     error_log((string) $e);
-    json_response(['error' => 'Внутренняя ошибка сервера'], 500);
+    json_response(['error' => 'Internal server error'], 500);
 });
 
 apply_cors();
@@ -83,10 +83,10 @@ $routes = [
         $data = read_json();
         $token = (string) config()['setup_token'];
         if ($token === '' || !hash_equals($token, (string) ($data['token'] ?? ''))) {
-            throw new HttpError(403, 'Setup выключен или токен неверный');
+            throw new HttpError(403, 'Setup is disabled or the token is wrong');
         }
         if (Db::one('SELECT id FROM users LIMIT 1')) {
-            throw new HttpError(409, 'Администратор уже создан');
+            throw new HttpError(409, 'An admin already exists');
         }
         $username = str_field($data, 'username', 100, true);
         Auth::setPassword($username, (string) ($data['password'] ?? ''));
@@ -126,4 +126,4 @@ foreach ($routes as $route) {
     json_response($handler(...$args));
 }
 
-throw new HttpError(404, 'Не найдено');
+throw new HttpError(404, 'Not found');

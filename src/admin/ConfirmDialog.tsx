@@ -31,7 +31,7 @@ export function ConfirmDialog({ request, onDone }: { request: ConfirmRequest; on
         <p className="confirm__text">{request.text}</p>
         <div className="confirm__actions">
           <button type="button" className="btn" onClick={() => onDone(false)}>
-            Отмена
+            Cancel
           </button>
           <button
             type="button"

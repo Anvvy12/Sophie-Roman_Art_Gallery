@@ -19,7 +19,7 @@ final class Cards
     {
         $card = Db::one('SELECT * FROM cards WHERE id = ?', [$id]);
         if ($card === null) {
-            throw new HttpError(404, 'Карточка не найдена');
+            throw new HttpError(404, 'Card not found');
         }
         $media = Db::all('SELECT * FROM media WHERE card_id = ? ORDER BY position, id', [$id]);
         return self::present($card, $media);
@@ -99,7 +99,7 @@ final class Cards
         $given = $ids;
         sort($given);
         if ($all !== $given) {
-            throw new HttpError(422, 'Нужно передать все карточки, каждую по одному разу');
+            throw new HttpError(422, 'The order must list every card exactly once — reload the page and try again');
         }
         Db::transaction(function () use ($ids) {
             foreach ($ids as $position => $id) {

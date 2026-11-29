@@ -30,7 +30,7 @@ final class Media
     {
         $m = Db::one('SELECT * FROM media WHERE id = ?', [$id]);
         if ($m === null) {
-            throw new HttpError(404, 'Файл не найден');
+            throw new HttpError(404, 'File not found');
         }
         return $m;
     }
@@ -40,30 +40,30 @@ final class Media
     {
         Cards::get($cardId);
         if (!in_array($role, ['main', 'secondary'], true)) {
-            throw new HttpError(422, 'role должен быть main или secondary');
+            throw new HttpError(422, 'role must be main or secondary');
         }
         $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
-            throw new HttpError(413, 'Файл слишком большой для настроек сервера (upload_max_filesize)');
+            throw new HttpError(413, 'The file is larger than the server allows (upload_max_filesize)');
         }
         if ($error !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'] ?? '')) {
-            throw new HttpError(422, 'Файл не загрузился');
+            throw new HttpError(422, 'The file didn’t upload');
         }
         $maxBytes = (int) config()['upload_max_mb'] * 1024 * 1024;
         if ($file['size'] > $maxBytes) {
-            throw new HttpError(413, 'Файл больше ' . config()['upload_max_mb'] . ' МБ');
+            throw new HttpError(413, 'The file is larger than ' . config()['upload_max_mb'] . ' MB');
         }
 
         $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
         if (!isset(self::TYPES[$mime])) {
-            throw new HttpError(415, "Тип файла {$mime} не поддерживается: нужны JPG, PNG, WebP, GIF, MP4, WebM или MOV");
+            throw new HttpError(415, "File type {$mime} isn’t supported — use JPG, PNG, WebP, GIF, MP4, WebM or MOV");
         }
         [$ext, $type] = self::TYPES[$mime];
 
         if ($type !== 'video') {
             $size = getimagesize($file['tmp_name']);
             if ($size === false) {
-                throw new HttpError(422, 'Не удалось прочитать изображение');
+                throw new HttpError(422, 'Couldn’t read the image');
             }
             [$width, $height] = $size;
         }
@@ -78,11 +78,11 @@ final class Media
         $dir = 'uploads/' . gmdate('Y/m');
         $absDir = BACKEND_DIR . '/' . $dir;
         if (!is_dir($absDir) && !mkdir($absDir, 0755, true) && !is_dir($absDir)) {
-            throw new HttpError(500, 'Не удалось создать папку для загрузок');
+            throw new HttpError(500, 'Couldn’t create the uploads folder');
         }
         $path = $dir . '/' . bin2hex(random_bytes(12)) . '.' . $ext;
         if (!$write(BACKEND_DIR . '/' . $path)) {
-            throw new HttpError(500, 'Не удалось сохранить файл');
+            throw new HttpError(500, 'Couldn’t save the file');
         }
         return $path;
     }
@@ -153,7 +153,7 @@ final class Media
         $given = $ids;
         sort($given);
         if ($all !== $given) {
-            throw new HttpError(422, 'Нужно передать все второстепенные файлы карточки');
+            throw new HttpError(422, 'The order must list every hover file of the card — reload and try again');
         }
         Db::transaction(function () use ($ids) {
             foreach ($ids as $position => $id) {

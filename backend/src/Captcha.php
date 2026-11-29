@@ -20,7 +20,7 @@ final class Captcha
             return;
         }
         if (!is_string($token) || $token === '') {
-            throw new HttpError(422, 'Отметь «Я не робот»');
+            throw new HttpError(422, 'Please tick “I’m not a robot”');
         }
 
         $body = http_build_query([
@@ -31,10 +31,10 @@ final class Captcha
         $raw = self::post('https://www.google.com/recaptcha/api/siteverify', $body);
         $result = $raw === null ? null : json_decode($raw, true);
         if (!is_array($result)) {
-            throw new HttpError(503, 'Не удалось проверить капчу, попробуй ещё раз');
+            throw new HttpError(503, 'Couldn’t verify the captcha, please try again');
         }
         if (empty($result['success'])) {
-            throw new HttpError(422, 'Капча не пройдена, отметь «Я не робот» ещё раз');
+            throw new HttpError(422, 'Captcha check failed — tick “I’m not a robot” again');
         }
     }
 

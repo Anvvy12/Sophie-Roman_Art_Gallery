@@ -39,11 +39,11 @@ final class Auth
     {
         $user = self::user();
         if ($user === null) {
-            throw new HttpError(401, 'Нужно войти');
+            throw new HttpError(401, 'Please sign in');
         }
         $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
         if (!is_string($token) || !hash_equals($_SESSION['csrf'] ?? '', $token)) {
-            throw new HttpError(403, 'Неверный CSRF-токен, обнови страницу');
+            throw new HttpError(403, 'Your session token is out of date — please reload the page');
         }
         return $user;
     }
@@ -58,13 +58,13 @@ final class Auth
             [$ip, $since],
         )['n'];
         if ($attempts >= self::MAX_ATTEMPTS) {
-            throw new HttpError(429, 'Слишком много попыток. Попробуй через 15 минут');
+            throw new HttpError(429, 'Too many attempts. Try again in 15 minutes');
         }
 
         $user = Db::one('SELECT id, username, password_hash FROM users WHERE username = ?', [$username]);
         if ($user === null || !password_verify($password, $user['password_hash'])) {
             Db::insert('INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)', [$ip, time()]);
-            throw new HttpError(401, 'Неверный логин или пароль');
+            throw new HttpError(401, 'Wrong username or password');
         }
         Db::run('DELETE FROM login_attempts WHERE ip = ?', [$ip]);
 
@@ -103,18 +103,18 @@ final class Auth
     public static function setEmail(string $username, string $email): void
     {
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new HttpError(422, 'Некорректная почта');
+            throw new HttpError(422, 'Invalid email address');
         }
         if (Db::run('UPDATE users SET email = ? WHERE username = ?', [$email, $username]) === 0
             && !Db::one('SELECT id FROM users WHERE username = ?', [$username])) {
-            throw new HttpError(404, "Пользователь «{$username}» не найден");
+            throw new HttpError(404, "User \"{$username}\" not found");
         }
     }
 
     public static function setPassword(string $username, string $password): void
     {
         if (mb_strlen($password) < 8) {
-            throw new HttpError(422, 'Пароль должен быть не короче 8 символов');
+            throw new HttpError(422, 'Password must be at least 8 characters');
         }
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $existing = Db::one('SELECT id FROM users WHERE username = ?', [$username]);

@@ -42,7 +42,7 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (mode === 'reset' && password !== password2) {
-      setError('Пароли не совпадают')
+      setError('Passwords don’t match')
       return
     }
     setBusy(true)
@@ -63,7 +63,7 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
         setPassword2('')
         setCode('')
         go('login')
-        setNotice('Пароль изменён. Войди с новым паролем.')
+        setNotice('Password changed. Sign in with your new password.')
       }
     } catch (err) {
       setError(message(err))
@@ -75,14 +75,14 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
   }
 
   const titles: Record<Mode, string> = {
-    login: 'Вход в админку',
-    forgot: 'Восстановление пароля',
-    reset: 'Новый пароль',
+    login: 'Sign in',
+    forgot: 'Reset password',
+    reset: 'New password',
   }
   const submitLabels: Record<Mode, [string, string]> = {
-    login: ['Войти', 'Входим…'],
-    forgot: ['Отправить код на почту', 'Отправляем…'],
-    reset: ['Сменить пароль', 'Сохраняем…'],
+    login: ['Sign in', 'Signing in…'],
+    forgot: ['Email me a code', 'Sending…'],
+    reset: ['Change password', 'Saving…'],
   }
 
   return (
@@ -92,11 +92,11 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
 
         {notice && <p className="form-notice">{notice}</p>}
         {mode === 'forgot' && (
-          <p className="admin__hint">Введи логин — на почту администратора придёт 6-значный код.</p>
+          <p className="admin__hint">Enter your username and we’ll email a 6-digit code to the admin address.</p>
         )}
 
         <label className="field">
-          <span>Логин</span>
+          <span>Username</span>
           <input
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -108,7 +108,7 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
 
         {mode === 'reset' && (
           <label className="field">
-            <span>Код из письма</span>
+            <span>Code from the email</span>
             <input
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -123,7 +123,7 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
 
         {mode !== 'forgot' && (
           <label className="field">
-            <span>{mode === 'reset' ? 'Новый пароль (от 8 символов)' : 'Пароль'}</span>
+            <span>{mode === 'reset' ? 'New password (8+ characters)' : 'Password'}</span>
             <input
               type="password"
               value={password}
@@ -137,7 +137,7 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
 
         {mode === 'reset' && (
           <label className="field">
-            <span>Повтори новый пароль</span>
+            <span>Repeat new password</span>
             <input
               type="password"
               value={password2}
@@ -163,7 +163,7 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
           type="submit"
           className="btn btn--primary btn--wide"
           disabled={busy || siteKey === undefined || captchaMissing}
-          title={captchaMissing ? 'Сначала отметь «Я не робот»' : undefined}
+          title={captchaMissing ? 'Tick “I’m not a robot” first' : undefined}
         >
           {submitLabels[mode][busy ? 1 : 0]}
         </button>
@@ -171,20 +171,20 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
         <div className="login__links">
           {mode === 'login' ? (
             <button type="button" className="btn btn--link" onClick={() => go('forgot')}>
-              Забыли пароль?
+              Forgot password?
             </button>
           ) : (
             <button type="button" className="btn btn--link" onClick={() => go('login')}>
-              ← Ко входу
+              ← Back to sign in
             </button>
           )}
           {mode === 'reset' && (
             <button type="button" className="btn btn--link" onClick={() => go('forgot')}>
-              Отправить код ещё раз
+              Send a new code
             </button>
           )}
           <a href={HOME_PATH} className="admin__link">
-            На сайт
+            View site
           </a>
         </div>
       </form>
