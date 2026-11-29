@@ -4,10 +4,13 @@
  * /api/* приходят сюда через .htaccess.
  *
  *   GET    /cards                     публичный список карточек
+ *   GET    /auth/config               ключ reCAPTCHA для формы входа (null — капча выключена)
  *   GET    /auth/me                   кто вошёл (+ CSRF-токен)
- *   POST   /auth/login                {username, password}
+ *   POST   /auth/login                {username, password, captcha}
+ *   POST   /auth/forgot               {login, captcha} — код сброса на почту
+ *   POST   /auth/reset                {login, code, password}
  *   POST   /auth/logout
- *   POST   /setup                     {token, username, password} — первый админ
+ *   POST   /setup                     {token, username, password, email?} — первый админ
  *   POST   /cards                     {title, location?, description?}
  *   PATCH  /cards/{id}                {title?, location?, description?}
  *   DELETE /cards/{id}
@@ -47,13 +50,30 @@ $path = '/' . trim($path, '/');
 $routes = [
     ['GET', '#^/cards$#', fn () => Cards::list()],
 
+    ['GET', '#^/auth/config$#', fn () => ['recaptchaSiteKey' => Captcha::siteKey()]],
     ['GET', '#^/auth/me$#', fn () => Auth::session()],
     ['POST', '#^/auth/login$#', function () {
         $data = read_json();
+        Captcha::verify($data['captcha'] ?? null);
         return Auth::login(
             str_field($data, 'username', 100, true),
             (string) ($data['password'] ?? ''),
         );
+    }],
+    ['POST', '#^/auth/forgot$#', function () {
+        $data = read_json();
+        Captcha::verify($data['captcha'] ?? null);
+        PasswordReset::request(str_field($data, 'login', 255, true));
+        return ['message' => PasswordReset::SENT];
+    }],
+    ['POST', '#^/auth/reset$#', function () {
+        $data = read_json();
+        PasswordReset::confirm(
+            str_field($data, 'login', 255, true),
+            str_field($data, 'code', 20, true),
+            (string) ($data['password'] ?? ''),
+        );
+        return ['ok' => true];
     }],
     ['POST', '#^/auth/logout$#', function () {
         Auth::logout();
@@ -68,7 +88,9 @@ $routes = [
         if (Db::one('SELECT id FROM users LIMIT 1')) {
             throw new HttpError(409, 'Администратор уже создан');
         }
-        Auth::setPassword(str_field($data, 'username', 100, true), (string) ($data['password'] ?? ''));
+        $username = str_field($data, 'username', 100, true);
+        Auth::setPassword($username, (string) ($data['password'] ?? ''));
+        Auth::setEmail($username, str_field($data, 'email', 255) ?? '');
         return ['ok' => true];
     }],
 

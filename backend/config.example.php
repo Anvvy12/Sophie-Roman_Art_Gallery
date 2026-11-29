@@ -27,4 +27,34 @@ return [
     // Если фронтенд и API на разных доменах — перечисли домены фронтенда.
     // На Namecheap всё на одном домене, оставь пустым.
     'allowed_origins' => [],
+
+    // Куда слать код «Забыли пароль?», если у администратора в базе не указана почта.
+    // Лучше задать почту самому админу: php bin/set-email.php <логин> <почта>
+    'admin_email' => '',
+
+    // Письма (код сброса пароля).
+    'mail' => [
+        // log — письма пишутся в data/mail.log (локально); smtp — настоящая отправка.
+        'transport' => 'log',
+        'from' => '',              // no-reply@ваш-домен — ящик из cPanel → Email Accounts
+        'from_name' => 'Sophie Roman',
+
+        // Namecheap: cPanel → Email Accounts → Connect Devices покажет эти данные.
+        'host' => 'mail.ваш-домен',
+        'port' => 465,
+        'secure' => 'ssl',         // ssl для 465, tls для 587
+        'user' => '',              // обычно полный адрес ящика
+        'pass' => '',
+    ],
+
+    // Google reCAPTCHA v2 («Я не робот») на входе и в «Забыли пароль?».
+    // Ключи: https://www.google.com/recaptcha/admin → тип «reCAPTCHA v2, флажок», домен сайта.
+    // Пустой secret — капча выключена.
+    // Для локальной разработки Google даёт тестовые ключи (капча всегда проходит):
+    //   site_key 6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI
+    //   secret   6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe
+    'recaptcha' => [
+        'site_key' => '',
+        'secret' => '',
+    ],
 ];

@@ -61,19 +61,59 @@ npm.cmd run build
 
 Проверка: `https://ваш-домен/api/cards` должен вернуть `[]`.
 
+### Почта (код «Забыли пароль?»)
+
+1. cPanel → **Email Accounts** → создай ящик, например `no-reply@ваш-домен`.
+2. У ящика нажми **Connect Devices** — там сервер и порт для исходящей почты (SMTP).
+3. В `config.php`:
+
+```php
+'mail' => [
+    'transport' => 'smtp',
+    'from' => 'no-reply@ваш-домен',
+    'from_name' => 'Sophie Roman',
+    'host' => 'mail.ваш-домен',
+    'port' => 465,
+    'secure' => 'ssl',
+    'user' => 'no-reply@ваш-домен',
+    'pass' => 'пароль ящика',
+],
+```
+
+Чтобы письма не уходили в спам, в cPanel → **Email Deliverability** включи SPF и DKIM для домена.
+Проверка: на странице входа нажми «Забыли пароль?» — код должен прийти на почту администратора.
+
+### Google reCAPTCHA
+
+1. Открой https://www.google.com/recaptcha/admin → **Create**.
+2. Тип — **reCAPTCHA v2 → «Я не робот» (флажок)**, домен — твой домен (без https://).
+3. Скопируй ключи в `config.php`:
+
+```php
+'recaptcha' => [
+    'site_key' => 'ключ сайта',
+    'secret' => 'секретный ключ',
+],
+```
+
+Тестовые ключи Google из `config.example.php` на боевом сайте не используй — с ними капча пропускает всех.
+
 ## 5. Администратор
 
 Вариант А — cPanel → **Terminal**:
 
 ```bash
 cd ~/public_html/api
-php bin/create-admin.php sophie 'надёжный-пароль'
+php bin/create-admin.php sophie 'надёжный-пароль' почта-админа@example.com
 ```
+
+Третий параметр — почта, на которую придёт код «Забыли пароль?». Сменить её потом:
+`php bin/set-email.php sophie новая@почта`.
 
 Вариант Б — без терминала, один раз, пока в базе нет ни одного админа:
 
 ```powershell
-curl.exe -X POST https://ваш-домен/api/setup -H "Content-Type: application/json" -d '{\"token\":\"длинная-случайная-строка\",\"username\":\"sophie\",\"password\":\"надёжный-пароль\"}'
+curl.exe -X POST https://ваш-домен/api/setup -H "Content-Type: application/json" -d '{\"token\":\"длинная-случайная-строка\",\"username\":\"sophie\",\"password\":\"надёжный-пароль\",\"email\":\"почта-админа@example.com\"}'
 ```
 
 После этого **очисти `setup_token`** в `config.php`.

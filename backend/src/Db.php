@@ -28,20 +28,48 @@ final class Db
         return $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
     }
 
-    /** Создаёт таблицы при первом запуске (для MySQL то же самое делает импорт schema/mysql.sql). */
+    /**
+     * Создаёт таблицы при первом запуске и докатывает изменения схемы на старых базах.
+     * Все CREATE в schema/*.sql — IF NOT EXISTS, поэтому повторный прогон безопасен.
+     * Признак актуальной схемы — самая новая таблица (password_resets).
+     */
     private static function ensureSchema(PDO $pdo): void
     {
         $driver = self::driver($pdo);
-        $exists = $driver === 'sqlite'
-            ? $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'cards'")->fetch()
-            : $pdo->query("SHOW TABLES LIKE 'cards'")->fetch();
-        if ($exists) {
+        if (self::tableExists($pdo, 'password_resets')) {
             return;
         }
+        $hadUsers = self::tableExists($pdo, 'users');
         $sql = file_get_contents(BACKEND_DIR . "/schema/{$driver}.sql");
         foreach (array_filter(array_map('trim', explode(';', $sql))) as $statement) {
             $pdo->exec($statement);
         }
+        // Базы, созданные до появления сброса пароля: у users ещё нет email.
+        if ($hadUsers && !self::columnExists($pdo, 'users', 'email')) {
+            $pdo->exec($driver === 'sqlite'
+                ? "ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''"
+                : "ALTER TABLE users ADD COLUMN email VARCHAR(255) NOT NULL DEFAULT ''");
+        }
+    }
+
+    private static function tableExists(PDO $pdo, string $table): bool
+    {
+        $stmt = self::driver($pdo) === 'sqlite'
+            ? $pdo->prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
+            : $pdo->prepare('SHOW TABLES LIKE ?');
+        $stmt->execute([$table]);
+        return (bool) $stmt->fetch();
+    }
+
+    private static function columnExists(PDO $pdo, string $table, string $column): bool
+    {
+        if (self::driver($pdo) === 'sqlite') {
+            $columns = $pdo->query("PRAGMA table_info({$table})")->fetchAll();
+            return in_array($column, array_column($columns, 'name'), true);
+        }
+        $stmt = $pdo->prepare("SHOW COLUMNS FROM {$table} LIKE ?");
+        $stmt->execute([$column]);
+        return (bool) $stmt->fetch();
     }
 
     public static function one(string $sql, array $params = []): ?array

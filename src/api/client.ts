@@ -43,9 +43,14 @@ function remember(session: Session): Session {
 export const api = {
   cards: () => request<Card[]>('GET', '/cards'),
 
+  authConfig: () => request<{ recaptchaSiteKey: string | null }>('GET', '/auth/config'),
   me: async () => remember(await request<Session>('GET', '/auth/me')),
-  login: async (username: string, password: string) =>
-    remember(await request<Session>('POST', '/auth/login', { username, password })),
+  login: async (username: string, password: string, captcha: string) =>
+    remember(await request<Session>('POST', '/auth/login', { username, password, captcha })),
+  forgotPassword: (login: string, captcha: string) =>
+    request<{ message: string }>('POST', '/auth/forgot', { login, captcha }),
+  resetPassword: (login: string, code: string, password: string) =>
+    request('POST', '/auth/reset', { login, code, password }),
   logout: async () => {
     await request('POST', '/auth/logout')
     csrfToken = null

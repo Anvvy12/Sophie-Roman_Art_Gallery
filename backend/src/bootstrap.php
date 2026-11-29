@@ -6,6 +6,9 @@ require __DIR__ . '/Db.php';
 require __DIR__ . '/Auth.php';
 require __DIR__ . '/Cards.php';
 require __DIR__ . '/Media.php';
+require __DIR__ . '/Mailer.php';
+require __DIR__ . '/Captcha.php';
+require __DIR__ . '/PasswordReset.php';
 
 const BACKEND_DIR = __DIR__ . '/..';
 

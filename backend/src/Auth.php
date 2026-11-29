@@ -100,6 +100,17 @@ final class Auth
         ];
     }
 
+    public static function setEmail(string $username, string $email): void
+    {
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new HttpError(422, 'Некорректная почта');
+        }
+        if (Db::run('UPDATE users SET email = ? WHERE username = ?', [$email, $username]) === 0
+            && !Db::one('SELECT id FROM users WHERE username = ?', [$username])) {
+            throw new HttpError(404, "Пользователь «{$username}» не найден");
+        }
+    }
+
     public static function setPassword(string $username, string $password): void
     {
         if (mb_strlen($password) < 8) {
