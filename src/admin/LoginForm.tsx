@@ -20,12 +20,16 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
 
   // undefined — ещё не знаем, null — капча на сервере выключена.
   const [siteKey, setSiteKey] = useState<string | null | undefined>(undefined)
+  const [loginHint, setLoginHint] = useState('')
   const [captcha, setCaptcha] = useState('')
   const [captchaReset, setCaptchaReset] = useState(0)
 
   useEffect(() => {
     api.authConfig().then(
-      (c) => setSiteKey(c.recaptchaSiteKey),
+      (c) => {
+        setSiteKey(c.recaptchaSiteKey)
+        setLoginHint(c.loginHint)
+      },
       () => setSiteKey(null),
     )
   }, [])
@@ -91,6 +95,8 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
       <form className="panel login" onSubmit={submit}>
         <h1>{titles[mode]}</h1>
 
+        {/* Подсказка из config.php → demo.login_hint (например, демо-логин для заказчика). */}
+        {loginHint && mode === 'login' && <p className="form-notice form-notice--hint">{loginHint}</p>}
         {notice && <p className="form-notice">{notice}</p>}
         {mode === 'forgot' && (
           <p className="admin__hint">Enter your username and we’ll email a 6-digit code to the admin address.</p>

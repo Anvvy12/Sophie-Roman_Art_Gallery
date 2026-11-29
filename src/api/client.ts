@@ -43,7 +43,9 @@ function remember(session: Session): Session {
 export const api = {
   cards: () => request<Card[]>('GET', '/cards'),
 
-  authConfig: () => request<{ recaptchaSiteKey: string | null }>('GET', '/auth/config'),
+  /** Настройки входа: ключ капчи, демо-режим и подсказка (из config.php на сервере). */
+  authConfig: () =>
+    request<{ recaptchaSiteKey: string | null; demo: boolean; loginHint: string }>('GET', '/auth/config'),
   me: async () => remember(await request<Session>('GET', '/auth/me')),
   login: async (username: string, password: string, captcha: string) =>
     remember(await request<Session>('POST', '/auth/login', { username, password, captcha })),

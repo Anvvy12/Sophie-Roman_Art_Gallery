@@ -21,6 +21,13 @@ RewriteRule ^ index.html [L]
     # Header always set Strict-Transport-Security "max-age=31536000"
 </IfModule>
 
+# ---------- Демо-копия ----------
+# На поддомене demo.* сайт не индексируется поисковиками (чтобы демо не всплывало вместо основного сайта).
+<IfModule mod_headers.c>
+    SetEnvIfNoCase Host "^demo\." DEMO_HOST
+    Header always set X-Robots-Tag "noindex, nofollow" env=DEMO_HOST
+</IfModule>
+
 # ---------- Кеширование ----------
 <IfModule mod_headers.c>
     # Файлы сборки в /assets/ содержат хеш в имени (index-a1b2c3.js): при любом изменении

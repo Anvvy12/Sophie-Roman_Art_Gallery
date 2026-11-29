@@ -929,3 +929,27 @@
   border-radius: 8px;
   background: #fde8e7;
 }
+
+/* ---------- Демо-копия на поддомене (config.php → demo.enabled) ---------- */
+
+.demo-badge {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.form-notice--hint {
+  white-space: pre-line;
+}
+
+@media (max-width: 480px) {
+  .demo-badge {
+    display: none;
+  }
+}

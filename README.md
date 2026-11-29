@@ -5,7 +5,7 @@ Pinterest-сетка проектов художницы: основное фо�
 
 - **Фронтенд:** React + Vite + TypeScript (`src/`), админка — `src/admin/`, открывается по `/admin`.
 - **Бэкенд:** PHP 8.1+ без фреймворков (`backend/`), база — MySQL на хостинге, SQLite локально.
-- **Выкладка на Namecheap:** см. [DEPLOY.md](DEPLOY.md).
+- **Выкладка на Namecheap:** см. [DEPLOY.md](DEPLOY.md), там же — демо-копия на поддомене `demo.*`.
 
 ## Локальный запуск
 
@@ -14,6 +14,7 @@ Pinterest-сетка проектов художницы: основное фо�
 ```powershell
 npm.cmd install
 npm.cmd run api:seed                       # залить 15 текущих проектов в локальную базу
+# npm.cmd run api:seed -- --reset --force  # перезалить с нуля (удалит все карточки и загрузки)
 npm.cmd run api:admin -- admin пароль123   # создать админа
 ```
 

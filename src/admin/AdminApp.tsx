@@ -26,6 +26,7 @@ export default function AdminApp() {
   const [openId, setOpenId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [isDemo, setIsDemo] = useState(false)
   const newFileRef = useRef<HTMLInputElement>(null)
   // Актуальные карточки для отмены действий, записанных раньше.
   const cardsRef = useRef<Card[]>([])
@@ -52,6 +53,7 @@ export default function AdminApp() {
 
   useEffect(() => {
     api.me().then(setSession, onError)
+    api.authConfig().then((c) => setIsDemo(c.demo), () => {})
   }, [])
 
   const user = session?.user
@@ -182,6 +184,11 @@ export default function AdminApp() {
         <Link href={HOME_PATH} className="admin-header__logo" title="Open the site">
           Sophie Roman
         </Link>
+        {isDemo && (
+          <span className="demo-badge" title="Demo copy: data is reset to the original works every night">
+            Demo
+          </span>
+        )}
         <span className="admin-header__history">
           <button
             type="button"

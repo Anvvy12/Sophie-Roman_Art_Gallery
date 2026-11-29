@@ -47,6 +47,15 @@ return [
         'pass' => '',
     ],
 
+    // Демо-копия сайта (например, demo.ваш-домен.com с отдельной базой).
+    // enabled: плашка «Demo» в админке и разрешён сброс данных (php bin/seed.php --reset).
+    // login_hint: текст под заголовком формы входа — например, демо-логин и пароль для заказчика.
+    // На боевом сайте оставь enabled = false.
+    'demo' => [
+        'enabled' => false,
+        'login_hint' => '',
+    ],
+
     // Google reCAPTCHA v2 («Я не робот») на входе и в «Забыли пароль?».
     // Ключи: https://www.google.com/recaptcha/admin → тип «reCAPTCHA v2, флажок», домен сайта.
     // Пустой secret — капча выключена.

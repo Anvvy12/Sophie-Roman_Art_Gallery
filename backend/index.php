@@ -4,7 +4,7 @@
  * /api/* приходят сюда через .htaccess.
  *
  *   GET    /cards                     публичный список карточек
- *   GET    /auth/config               ключ reCAPTCHA для формы входа (null — капча выключена)
+ *   GET    /auth/config               ключ reCAPTCHA (null — выключена), флаг демо и подсказка для входа
  *   GET    /auth/me                   кто вошёл (+ CSRF-токен)
  *   POST   /auth/login                {username, password, captcha}
  *   POST   /auth/forgot               {login, captcha} — код сброса на почту
@@ -58,7 +58,11 @@ $routes = [
     // Публичный список — с ETag: при неизменных данных браузер получает короткий 304.
     ['GET', '#^/cards$#', fn () => Cards::list(), 'cache'],
 
-    ['GET', '#^/auth/config$#', fn () => ['recaptchaSiteKey' => Captcha::siteKey()]],
+    ['GET', '#^/auth/config$#', fn () => [
+        'recaptchaSiteKey' => Captcha::siteKey(),
+        'demo' => !empty(config()['demo']['enabled']),
+        'loginHint' => (string) (config()['demo']['login_hint'] ?? ''),
+    ]],
     ['GET', '#^/auth/me$#', fn () => Auth::session()],
     ['POST', '#^/auth/login$#', function () {
         $data = read_json();

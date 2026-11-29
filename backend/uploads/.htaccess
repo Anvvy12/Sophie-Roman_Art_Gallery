@@ -13,3 +13,9 @@ Options -Indexes -ExecCGI
     # поэтому фото и видео можно хранить в кеше браузера год без перепроверки.
     Header set Cache-Control "public, max-age=31536000, immutable"
 </IfModule>
+
+# Демо-поддомен (demo.*): фото не попадают в поиск по картинкам.
+<IfModule mod_headers.c>
+    SetEnvIfNoCase Host "^demo\." DEMO_HOST
+    Header set X-Robots-Tag "noindex, nofollow" env=DEMO_HOST
+</IfModule>

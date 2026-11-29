@@ -3,8 +3,15 @@
  * Заливает в базу текущие 15 проектов сайта вместе с фото и видео
  * из src/assets/projects (их собирает scripts/import_assets.py).
  *
- *   php backend/bin/seed.php           — только если карточек ещё нет
- *   php backend/bin/seed.php --reset   — удалить все карточки и файлы и залить заново
+ *   php bin/seed.php                    — только если карточек ещё нет
+ *   php bin/seed.php --reset            — удалить ВСЕ карточки и файлы и залить заново.
+ *                                         Работает только при demo.enabled = true в config.php
+ *                                         (защита боевого сайта от случайного сброса из cron);
+ *                                         локально можно добавить --force.
+ *   php bin/seed.php --assets=/путь     — папка с фото (по умолчанию ../src/assets/projects).
+ *
+ * Демо-копия: cron раз в сутки запускает `php bin/seed.php --reset --assets=...`, и демо
+ * возвращается к исходным работам.
  */
 declare(strict_types=1);
 
@@ -13,9 +20,16 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/../src/bootstrap.php';
 
-$assets = realpath(BACKEND_DIR . '/../src/assets/projects');
+// --assets=/путь — папка с фото (manifest.json + подпапки проектов).
+$assetsArg = null;
+foreach ($argv as $arg) {
+    if (str_starts_with($arg, '--assets=')) {
+        $assetsArg = substr($arg, strlen('--assets='));
+    }
+}
+$assets = realpath($assetsArg ?? BACKEND_DIR . '/../src/assets/projects');
 if ($assets === false || !is_file("{$assets}/manifest.json")) {
-    fwrite(STDERR, "Нет src/assets/projects/manifest.json — сначала запусти scripts/import_assets.py\n");
+    fwrite(STDERR, "Нет manifest.json в папке с фото. Укажи её: --assets=/путь/к/projects (собирает scripts/import_assets.py)\n");
     exit(1);
 }
 $manifest = json_decode(file_get_contents("{$assets}/manifest.json"), true);
@@ -44,6 +58,11 @@ if ($existing > 0) {
     if (!in_array('--reset', $argv, true)) {
         echo "В базе уже {$existing} карточек. Чтобы перезалить, добавь --reset\n";
         exit(0);
+    }
+    if (empty(config()['demo']['enabled']) && !in_array('--force', $argv, true)) {
+        fwrite(STDERR, "Сброс удалит все карточки и файлы. Он разрешён только на демо (demo.enabled = true в config.php).\n"
+            . "Если это точно не боевой сайт — добавь --force.\n");
+        exit(1);
     }
     foreach (Db::all('SELECT id FROM cards') as $card) {
         Cards::delete((int) $card['id']);

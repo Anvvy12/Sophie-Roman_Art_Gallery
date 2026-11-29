@@ -184,3 +184,77 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 Проверить CSP локально до выкладки: `npm.cmd run build`, затем `npm.cmd run preview` (при запущенном `npm.cmd run api`)
 и открыть http://localhost:4173.
+
+## Демо-копия на поддомене (demo.ваш-домен)
+
+Отдельная копия сайта для показа заказчику: своя база, свои загрузки, свой админ. Код и сборка — те же,
+отличается только `config.php`. Данные каждую ночь возвращаются к исходным 15 работам.
+
+### 1. Поддомен
+
+cPanel → **Domains** (или **Subdomains**) → создай `demo.ваш-домен`. cPanel покажет его папку,
+например `~/demo.ваш-домен/`. AutoSSL выдаст сертификат и ему (проверь в **SSL/TLS Status**).
+
+### 2. Отдельная база
+
+cPanel → **MySQL Databases** → база `cpaneluser_demo` + свой пользователь (ALL PRIVILEGES).
+Боевую базу демо не трогает.
+
+### 3. Файлы
+
+Та же сборка, что и для основного сайта (`npm.cmd run build`):
+
+- всё из `dist/` (включая `.htaccess`) → `~/demo.ваш-домен/`;
+- всё из `backend/` → `~/demo.ваш-домен/api/` (как в пункте 3 основной инструкции);
+- папку с исходными фото `src/assets/projects/` → **вне веб-папки**, например `~/demo-seed/projects/`.
+
+### 4. Конфиг демо
+
+В `~/demo.ваш-домен/api/` создай `config.php` из `config.example.php`:
+
+```php
+'db' => [
+    'dsn'  => 'mysql:host=localhost;dbname=cpaneluser_demo;charset=utf8mb4',
+    'user' => 'cpaneluser_demo',
+    'pass' => 'пароль пользователя демо-базы',
+],
+'demo' => [
+    'enabled' => true,
+    // Покажется на форме входа — удобно дать заказчику логин сразу:
+    'login_hint' => "Demo access — username: demo, password: ваш-демо-пароль",
+],
+'recaptcha' => [ 'site_key' => '…', 'secret' => '…' ],  // в консоли reCAPTCHA добавь домен demo.ваш-домен
+'mail' => [ … ],                                          // можно тот же ящик, что у основного сайта
+```
+
+С `demo.enabled = true` в админке видна плашка **Demo** и разрешён сброс данных.
+Поисковики демо не индексируют — это делает `.htaccess` для любого поддомена `demo.*`.
+
+### 5. Админ и данные
+
+cPanel → **Terminal**:
+
+```bash
+cd ~/demo.ваш-домен/api
+php bin/create-admin.php demo 'ваш-демо-пароль' почта-для-сброса@example.com
+php bin/seed.php --assets=$HOME/demo-seed/projects
+```
+
+### 6. Ночной сброс
+
+cPanel → **Cron Jobs** → «Once Per Day» (например, в 04:00), команда:
+
+```bash
+php $HOME/demo.ваш-домен/api/bin/seed.php --reset --assets=$HOME/demo-seed/projects >/dev/null 2>&1
+```
+
+Всё, что накликали за день (новые карточки, загрузки, порядок), удаляется и заменяется исходными работами.
+Сброс сработает **только** там, где `demo.enabled = true`, — на боевом сайте команда откажется что-либо удалять.
+
+Если в cron нужна конкретная версия PHP, путь к ней видно в cPanel → **Select PHP Version**
+(например, `/opt/alt/php83/usr/bin/php` вместо `php`).
+
+### По желанию: пароль на всё демо
+
+cPanel → **Directory Privacy** → папка `~/demo.ваш-домен` → «Password protect». Браузер спросит логин
+ещё до открытия сайта — демо увидит только тот, кому ты дашь этот пароль.
