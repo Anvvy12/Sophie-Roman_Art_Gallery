@@ -52,12 +52,12 @@ final class Cards
         $title = str_field($data, 'title', 200, true);
         $location = str_field($data, 'location', 200) ?? '';
         $description = str_field($data, 'description', 2000) ?? '';
-        // Новая карточка встаёт первой в сетке.
-        $top = (int) (Db::one('SELECT MIN(position) AS p FROM cards')['p'] ?? 0);
+        // Новая карточка встаёт последней — туда, где в админке плейсхолдер «+ Новая работа».
+        $last = (int) (Db::one('SELECT MAX(position) AS p FROM cards')['p'] ?? 0);
         $id = Db::insert(
             'INSERT INTO cards (title, location, description, position, created_at, updated_at)
              VALUES (?, ?, ?, ?, ?, ?)',
-            [$title, $location, $description, $top - 1, now(), now()],
+            [$title, $location, $description, $last + 1, now(), now()],
         );
         return self::get($id);
     }
