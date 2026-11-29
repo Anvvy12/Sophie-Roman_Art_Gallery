@@ -2,11 +2,20 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { api } from '../api/client'
 import type { Card } from '../types/card'
 import { Thumb } from './Thumb'
+import { useConfirm } from './useConfirm'
 import { useDragOrder } from './useDragOrder'
 import { ACCEPT, useUploads } from './useUploads'
 
+/** Действия, которые попадают в историю (стрелки ↶ ↷ в хедере). */
+export interface CardActions {
+  updateText: (card: Card, fields: Pick<Card, 'title' | 'location' | 'description'>) => Promise<void>
+  reorderMedia: (card: Card, ids: number[]) => Promise<void>
+  makeMain: (card: Card, mediaId: number) => Promise<void>
+}
+
 interface Props {
   card: Card
+  actions: CardActions
   isFirst: boolean
   isLast: boolean
   onClose: () => void
@@ -17,23 +26,35 @@ interface Props {
 }
 
 /** Всё управление карточкой: тексты, лицевой файл, файлы для ховера, порядок, удаление. */
-export function CardModal({ card, isFirst, isLast, onClose, onSaved, onDeleted, onMove, onError }: Props) {
+export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, onDeleted, onMove, onError }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [title, setTitle] = useState(card.title)
   const [location, setLocation] = useState(card.location)
   const [description, setDescription] = useState(card.description)
   const [saving, setSaving] = useState(false)
   const { items, busy, upload } = useUploads(onSaved, onError)
+  const [confirm, confirmElement] = useConfirm()
 
-  const run = async (action: () => Promise<Card>) => {
+  // Если тексты карточки поменялись снаружи (отмена в хедере) — подтягиваем их в поля.
+  const textKey = JSON.stringify([card.title, card.location, card.description])
+  const [syncedKey, setSyncedKey] = useState(textKey)
+  if (syncedKey !== textKey) {
+    setSyncedKey(textKey)
+    setTitle(card.title)
+    setLocation(card.location)
+    setDescription(card.description)
+  }
+
+  const run = async (action: () => Promise<unknown>) => {
     try {
-      onSaved(await action())
+      const result = await action()
+      if (result && typeof result === 'object' && 'id' in result) onSaved(result as Card)
     } catch (e) {
       onError(e)
     }
   }
 
-  const { ordered, itemProps } = useDragOrder(card.secondary, (ids) => run(() => api.reorderMedia(card.id, ids)))
+  const { ordered, itemProps } = useDragOrder(card.secondary, (ids) => run(() => actions.reorderMedia(card, ids)))
 
   useEffect(() => {
     ref.current?.showModal()
@@ -45,17 +66,22 @@ export function CardModal({ card, isFirst, isLast, onClose, onSaved, onDeleted, 
     e.preventDefault()
     if (!dirty || !title.trim()) return
     setSaving(true)
-    await run(() => api.updateCard(card.id, { title, location, description }))
+    await run(() => actions.updateText(card, { title, location, description }))
     setSaving(false)
   }
 
-  const close = () => {
-    if (dirty && !window.confirm('Есть несохранённые изменения в текстах. Закрыть без сохранения?')) return
+  const close = async () => {
+    if (dirty && !(await confirm('Есть несохранённые изменения в текстах. Закрыть без сохранения?', { okLabel: 'Закрыть' })))
+      return
     ref.current?.close()
   }
 
   const remove = async () => {
-    if (!window.confirm(`Удалить «${card.title}» вместе со всеми файлами? Это нельзя отменить.`)) return
+    const ok = await confirm(`Удалить «${card.title}» вместе со всеми файлами? Это нельзя отменить.`, {
+      okLabel: 'Удалить',
+      danger: true,
+    })
+    if (!ok) return
     try {
       await api.deleteCard(card.id)
       onDeleted(card.id)
@@ -144,14 +170,17 @@ export function CardModal({ card, isFirst, isLast, onClose, onSaved, onDeleted, 
                 <span className="media-grid__index">{i + 1}</span>
                 <Thumb media={media} />
                 <div className="media-grid__actions">
-                  <button type="button" className="btn btn--small" onClick={() => run(() => api.makeMain(media.id))}>
+                  <button type="button" className="btn btn--small" onClick={() => run(() => actions.makeMain(card, media.id))}>
                     Сделать лицевой
                   </button>
                   <button
                     type="button"
                     className="btn btn--small btn--danger"
                     aria-label="Удалить файл"
-                    onClick={() => window.confirm('Удалить файл?') && run(() => api.deleteMedia(media.id))}
+                    onClick={async () =>
+                      (await confirm('Удалить этот файл? Это нельзя отменить.', { okLabel: 'Удалить', danger: true })) &&
+                      run(() => api.deleteMedia(media.id))
+                    }
                   >
                     ✕
                   </button>
@@ -193,6 +222,7 @@ export function CardModal({ card, isFirst, isLast, onClose, onSaved, onDeleted, 
           </button>
         </footer>
       </div>
+      {confirmElement}
     </dialog>
   )
 }
