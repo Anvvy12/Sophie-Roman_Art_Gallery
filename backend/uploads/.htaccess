@@ -1,0 +1,5 @@
+# Загруженные файлы — только как статика. Никаких скриптов и листинга папок.
+Options -Indexes -ExecCGI
+<FilesMatch "\.(php\d?|phtml|phar|pl|py|cgi|sh|htaccess)$">
+    Require all denied
+</FilesMatch>

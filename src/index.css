@@ -155,3 +155,11 @@ p {
     transition: none;
   }
 }
+
+/* ---------- Status ---------- */
+
+.status {
+  padding: 120px 16px;
+  text-align: center;
+  color: #7a6870;
+}

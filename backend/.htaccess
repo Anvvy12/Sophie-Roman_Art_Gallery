@@ -1,0 +1,10 @@
+# API: все запросы, кроме реальных файлов (загрузок), идут в index.php.
+Options -Indexes
+RewriteEngine On
+
+# Служебные файлы и папки снаружи недоступны.
+RewriteRule ^(config\.php|config\.example\.php|dev-router\.php|\.user\.ini)$ - [F,L]
+RewriteRule ^(src|schema|bin|data|dev)(/|$) - [F,L]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [QSA,L]

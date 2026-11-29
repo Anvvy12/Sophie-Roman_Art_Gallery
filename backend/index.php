@@ -1,0 +1,107 @@
+<?php
+/**
+ * Единая точка входа API. На хостинге лежит в public_html/api/, запросы
+ * /api/* приходят сюда через .htaccess.
+ *
+ *   GET    /cards                     публичный список карточек
+ *   GET    /auth/me                   кто вошёл (+ CSRF-токен)
+ *   POST   /auth/login                {username, password}
+ *   POST   /auth/logout
+ *   POST   /setup                     {token, username, password} — первый админ
+ *   POST   /cards                     {title, location?, description?}
+ *   PATCH  /cards/{id}                {title?, location?, description?}
+ *   DELETE /cards/{id}
+ *   PUT    /cards/order               {ids: [...]}
+ *   POST   /cards/{id}/media          multipart: file, role=main|secondary, width?, height?
+ *   PUT    /cards/{id}/media/order    {ids: [...]} — порядок ховер-галереи
+ *   POST   /media/{id}/main           сделать файл основным
+ *   DELETE /media/{id}
+ */
+declare(strict_types=1);
+
+require __DIR__ . '/src/bootstrap.php';
+
+set_exception_handler(function (Throwable $e) {
+    if ($e instanceof HttpError) {
+        json_response(['error' => $e->getMessage()], $e->status);
+    }
+    error_log((string) $e);
+    json_response(['error' => 'Внутренняя ошибка сервера'], 500);
+});
+
+apply_cors();
+$method = $_SERVER['REQUEST_METHOD'];
+if ($method === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
+// Путь запроса относительно папки API (работает и в /api/, и в корне).
+$base = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
+if ($base !== '' && str_starts_with($path, $base)) {
+    $path = substr($path, strlen($base));
+}
+$path = '/' . trim($path, '/');
+
+$routes = [
+    ['GET', '#^/cards$#', fn () => Cards::list()],
+
+    ['GET', '#^/auth/me$#', fn () => Auth::session()],
+    ['POST', '#^/auth/login$#', function () {
+        $data = read_json();
+        return Auth::login(
+            str_field($data, 'username', 100, true),
+            (string) ($data['password'] ?? ''),
+        );
+    }],
+    ['POST', '#^/auth/logout$#', function () {
+        Auth::logout();
+        return ['ok' => true];
+    }],
+    ['POST', '#^/setup$#', function () {
+        $data = read_json();
+        $token = (string) config()['setup_token'];
+        if ($token === '' || !hash_equals($token, (string) ($data['token'] ?? ''))) {
+            throw new HttpError(403, 'Setup выключен или токен неверный');
+        }
+        if (Db::one('SELECT id FROM users LIMIT 1')) {
+            throw new HttpError(409, 'Администратор уже создан');
+        }
+        Auth::setPassword(str_field($data, 'username', 100, true), (string) ($data['password'] ?? ''));
+        return ['ok' => true];
+    }],
+
+    ['PUT', '#^/cards/order$#', fn () => Cards::reorder(id_list(read_json(), 'ids')), 'admin'],
+    ['POST', '#^/cards$#', fn () => Cards::create(read_json()), 'admin'],
+    ['PATCH', '#^/cards/(\d+)$#', fn ($id) => Cards::update($id, read_json()), 'admin'],
+    ['DELETE', '#^/cards/(\d+)$#', function ($id) {
+        Cards::delete($id);
+        return ['ok' => true];
+    }, 'admin'],
+
+    ['POST', '#^/cards/(\d+)/media$#', function ($id) {
+        $dim = fn (string $key) => isset($_POST[$key]) && ctype_digit((string) $_POST[$key]) ? (int) $_POST[$key] : null;
+        return Media::upload($id, $_FILES['file'] ?? [], (string) ($_POST['role'] ?? ''), $dim('width'), $dim('height'));
+    }, 'admin'],
+    ['PUT', '#^/cards/(\d+)/media/order$#', fn ($id) => Media::reorder($id, id_list(read_json(), 'ids')), 'admin'],
+    ['POST', '#^/media/(\d+)/main$#', fn ($id) => Media::makeMain($id), 'admin'],
+    ['DELETE', '#^/media/(\d+)$#', fn ($id) => Media::delete($id), 'admin'],
+];
+
+foreach ($routes as $route) {
+    [$routeMethod, $pattern, $handler] = $route;
+    if (!preg_match($pattern, $path, $m)) {
+        continue;
+    }
+    if ($routeMethod !== $method) {
+        continue;
+    }
+    if (($route[3] ?? null) === 'admin') {
+        Auth::requireAdmin();
+    }
+    $args = array_map('intval', array_slice($m, 1));
+    json_response($handler(...$args));
+}
+
+throw new HttpError(404, 'Не найдено');

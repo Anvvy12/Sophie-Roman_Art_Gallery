@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Backend: локальные секреты, база и загрузки
+backend/config.php
+backend/data/*.sqlite*
+backend/uploads/*
+!backend/uploads/.htaccess
+backend/dev/local-admin.txt

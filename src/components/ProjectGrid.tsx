@@ -1,33 +1,34 @@
 import { useMemo } from 'react'
 import { useColumnCount } from '../hooks/useColumnCount'
-import type { Project } from '../types/project'
+import type { Card } from '../types/card'
+import { aspectRatioOf } from '../utils/aspect'
 import { ProjectCard } from './ProjectCard'
 
 /**
  * Pinterest-сетка: каждая следующая карточка уходит в самую короткую колонку,
  * поэтому порядок читается слева направо, а колонки остаются ровными по высоте.
  */
-function distribute(projects: Project[], columns: number): Project[][] {
-  const result: Project[][] = Array.from({ length: columns }, () => [])
+function distribute(cards: Card[], columns: number): Card[][] {
+  const result: Card[][] = Array.from({ length: columns }, () => [])
   const heights = new Array<number>(columns).fill(0)
-  for (const project of projects) {
+  for (const card of cards) {
     const shortest = heights.indexOf(Math.min(...heights))
-    result[shortest].push(project)
-    heights[shortest] += 1 / project.aspectRatio
+    result[shortest].push(card)
+    heights[shortest] += 1 / aspectRatioOf(card)
   }
   return result
 }
 
-export function ProjectGrid({ projects }: { projects: Project[] }) {
+export function ProjectGrid({ cards }: { cards: Card[] }) {
   const columns = useColumnCount()
-  const layout = useMemo(() => distribute(projects, columns), [projects, columns])
+  const layout = useMemo(() => distribute(cards, columns), [cards, columns])
 
   return (
     <main className="grid">
       {layout.map((column, i) => (
         <div className="grid__column" key={i}>
-          {column.map((project) => (
-            <ProjectCard key={project.id} project={project} />
+          {column.map((card) => (
+            <ProjectCard key={card.id} card={card} />
           ))}
         </div>
       ))}

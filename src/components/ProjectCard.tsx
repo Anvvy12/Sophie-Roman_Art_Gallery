@@ -1,91 +1,68 @@
 import { useEffect, useRef, useState } from 'react'
 import { useInView } from '../hooks/useInView'
-import type { Project } from '../types/project'
+import type { Card } from '../types/card'
+import { aspectRatioOf } from '../utils/aspect'
+import { MediaView } from './MediaView'
 
-/** Как часто перелистываются фото при ховере, мс. */
-const SLIDE_INTERVAL = 800
+/** Сколько показывается каждый кадр ховер-галереи, мс. Видео — дольше. */
+const IMAGE_DURATION = 800
+const VIDEO_DURATION = 3000
 
 const canHover = () => window.matchMedia('(hover: hover)').matches
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-interface Props {
-  project: Project
-}
-
-export function ProjectCard({ project }: Props) {
+export function ProjectCard({ card }: { card: Card }) {
   const ref = useRef<HTMLElement>(null)
-  const videoRef = useRef<HTMLVideoElement>(null)
   const inView = useInView(ref)
   const [hovered, setHovered] = useState(false)
   const [step, setStep] = useState(0)
 
-  const video = project.media.find((m) => m.type === 'video')
-  const images = project.media.filter((m) => m.type === 'image')
+  const { main, secondary } = card
+  const mainIsVideo = main?.type === 'video'
 
-  // На устройствах без ховера (телефоны) листаем фото, пока карточка на экране.
-  const active = canHover() ? hovered : inView
-  const cycling = !video && active && images.length > 1 && !reducedMotion()
+  // На телефонах ховера нет: листаем, пока карточка на экране (если основное — не видео).
+  const active = canHover() ? hovered : inView && !mainIsVideo
+  const cycling = active && secondary.length > 0 && !reducedMotion()
+
+  // Кадр ховер-галереи: 0..secondary.length-1. Первый показывается сразу при наведении.
+  const index = cycling ? step % secondary.length : -1
+  const current = index >= 0 ? secondary[index] : null
 
   useEffect(() => {
     if (!cycling) return
-    const id = window.setInterval(() => setStep((s) => s + 1), SLIDE_INTERVAL)
-    return () => {
-      window.clearInterval(id)
-      setStep(0)
-    }
+    const duration = current?.type === 'video' ? VIDEO_DURATION : IMAGE_DURATION
+    const id = window.setTimeout(() => setStep((s) => s + 1), duration)
+    return () => window.clearTimeout(id)
+  }, [cycling, step, current?.type])
+
+  // Сбрасываем галерею, когда курсор ушёл.
+  useEffect(() => {
+    if (!cycling) return
+    return () => setStep(0)
   }, [cycling])
 
-  // +1: второе фото появляется сразу при наведении, чтобы ховер ощущался отзывчивым.
-  const index = cycling ? (step + 1) % images.length : 0
-  // Фото грузим по мере листания: обложку сразу, следующие — на шаг вперёд.
-  const loaded = cycling ? Math.min(step + 3, images.length) : 1
-
-  // Видео играет само, когда карточка на экране.
-  useEffect(() => {
-    const el = videoRef.current
-    if (!el) return
-    if (inView) el.play().catch(() => {})
-    else el.pause()
-  }, [inView])
-
-  const showVideo = Boolean(video) && !(hovered && images.length > 0)
+  // Файлы галереи монтируем по мере листания: текущий и следующий.
+  const mounted = cycling ? Math.min(step + 2, secondary.length) : 0
+  const showMain = !cycling
 
   return (
     <article
       ref={ref}
       className="card"
-      style={{ aspectRatio: project.aspectRatio }}
+      style={{ aspectRatio: aspectRatioOf(card) }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {images.slice(0, Math.max(loaded, video ? 1 : 0)).map((media, i) => (
-        <img
-          key={media.src}
-          className="card__media"
-          style={{ opacity: !showVideo && i === index ? 1 : 0 }}
-          src={media.src}
-          alt={i === 0 ? (media.alt ?? '') : ''}
-          loading="lazy"
-          decoding="async"
-        />
-      ))}
-      {video && (
-        <video
-          ref={videoRef}
-          className="card__media"
-          style={{ opacity: showVideo ? 1 : 0 }}
-          src={video.src}
-          poster={images[0]?.src}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-        />
+      {main && (
+        <MediaView media={main} visible={showMain} playing={mainIsVideo && inView && showMain} alt={card.title} />
       )}
+      {secondary.slice(0, mounted).map((media, i) => (
+        <MediaView key={media.id} media={media} visible={i === index} playing={i === index} />
+      ))}
       <div className="card__caption">
-        <h2 className="card__title">{project.title}</h2>
-        {project.location && <p className="card__location">{project.location}</p>}
-        {project.subtitle && <p className="card__subtitle">{project.subtitle}</p>}
+        <h2 className="card__title">{card.title}</h2>
+        {card.location && <p className="card__location">{card.location}</p>}
+        {card.description && <p className="card__subtitle">{card.description}</p>}
       </div>
     </article>
   )

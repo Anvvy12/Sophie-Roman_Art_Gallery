@@ -1,4 +1,4 @@
-import { INSTAGRAM_URL } from '../data/projects'
+import { INSTAGRAM_URL } from '../config'
 
 export function Header() {
   return (
