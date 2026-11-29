@@ -32,6 +32,13 @@ set_exception_handler(function (Throwable $e) {
     json_response(['error' => 'Internal server error'], 500);
 });
 
+// Заголовки безопасности для всех ответов API.
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header('X-Robots-Tag: noindex, nofollow');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+
 apply_cors();
 $method = $_SERVER['REQUEST_METHOD'];
 if ($method === 'OPTIONS') {

@@ -5,6 +5,11 @@ final class Auth
 {
     private const MAX_ATTEMPTS = 5;
     private const WINDOW_SECONDS = 15 * 60;
+    /** Выход после бездействия и в любом случае через неделю. */
+    private const IDLE_SECONDS = 12 * 3600;
+    private const MAX_SESSION_SECONDS = 7 * 24 * 3600;
+    /** Хеш случайной строки: проверяется, когда логина нет, чтобы время ответа было одинаковым. */
+    private const DUMMY_HASH = '$2y$12$zEDPL8M6x5TNwRAw.pSzYuiFnznNKHTlKcH0EwCZ3NsqrPqfaS9Y2';
 
     public static function startSession(): void
     {
@@ -12,6 +17,10 @@ final class Auth
             return;
         }
         $https = ($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off';
+        // Не принимать идентификаторы сессий, которых сервер не выдавал (защита от фиксации сессии).
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_only_cookies', '1');
+        ini_set('session.gc_maxlifetime', (string) self::IDLE_SECONDS);
         session_name('sr_admin');
         session_set_cookie_params([
             'lifetime' => 0,
@@ -31,7 +40,22 @@ final class Auth
         if (!is_int($id)) {
             return null;
         }
-        return Db::one('SELECT id, username FROM users WHERE id = ?', [$id]);
+        $user = Db::one('SELECT id, username, password_hash FROM users WHERE id = ?', [$id]);
+        $now = time();
+        $expired = $now - (int) ($_SESSION['seen'] ?? 0) > self::IDLE_SECONDS
+            || $now - (int) ($_SESSION['started'] ?? 0) > self::MAX_SESSION_SECONDS;
+        // Сессия привязана к паролю: после смены пароля все старые сессии перестают работать.
+        if ($user === null || $expired || !hash_equals(self::fingerprint($user['password_hash']), (string) ($_SESSION['pw'] ?? ''))) {
+            $_SESSION = [];
+            return null;
+        }
+        $_SESSION['seen'] = $now;
+        return ['id' => $user['id'], 'username' => $user['username']];
+    }
+
+    private static function fingerprint(string $passwordHash): string
+    {
+        return hash('sha256', 'session|' . $passwordHash);
     }
 
     /** Для изменяющих запросов: нужен вход и верный CSRF-токен. */
@@ -62,7 +86,9 @@ final class Auth
         }
 
         $user = Db::one('SELECT id, username, password_hash FROM users WHERE username = ?', [$username]);
-        if ($user === null || !password_verify($password, $user['password_hash'])) {
+        // Для несуществующего логина тоже считаем хеш — иначе по времени ответа видно, есть ли такой логин.
+        $hash = $user['password_hash'] ?? self::DUMMY_HASH;
+        if (!password_verify($password, $hash) || $user === null) {
             Db::insert('INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)', [$ip, time()]);
             throw new HttpError(401, 'Wrong username or password');
         }
@@ -72,11 +98,17 @@ final class Auth
         session_regenerate_id(true);
         $_SESSION['user_id'] = (int) $user['id'];
         $_SESSION['csrf'] = bin2hex(random_bytes(32));
+        $_SESSION['pw'] = self::fingerprint($user['password_hash']);
+        $_SESSION['started'] = $_SESSION['seen'] = time();
         return self::session();
     }
 
     public static function logout(): void
     {
+        // Чужой сайт не должен уметь разлогинить админа: если сессия есть — нужен CSRF-токен.
+        if (self::user() !== null) {
+            self::requireAdmin();
+        }
         self::startSession();
         $_SESSION = [];
         $params = session_get_cookie_params();
@@ -116,7 +148,8 @@ final class Auth
         if (mb_strlen($password) < 8) {
             throw new HttpError(422, 'Password must be at least 8 characters');
         }
-        $hash = password_hash($password, PASSWORD_DEFAULT);
+        // Стоимость фиксируем: совпадает с DUMMY_HASH на любой версии PHP.
+        $hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
         $existing = Db::one('SELECT id FROM users WHERE username = ?', [$username]);
         if ($existing) {
             Db::run('UPDATE users SET password_hash = ? WHERE id = ?', [$hash, $existing['id']]);

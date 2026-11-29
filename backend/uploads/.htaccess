@@ -1,5 +1,12 @@
 # Загруженные файлы — только как статика. Никаких скриптов и листинга папок.
 Options -Indexes -ExecCGI
-<FilesMatch "\.(php\d?|phtml|phar|pl|py|cgi|sh|htaccess)$">
+<FilesMatch "\.(php\d?|phtml|phar|pl|py|cgi|sh|htaccess|html?|svg|js)$">
     Require all denied
 </FilesMatch>
+
+<IfModule mod_headers.c>
+    # Браузер не угадывает тип файла (картинка не превратится в HTML со скриптом),
+    # а если файл открыть напрямую — он в «песочнице» без скриптов.
+    Header set X-Content-Type-Options "nosniff"
+    Header set Content-Security-Policy "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox"
+</IfModule>

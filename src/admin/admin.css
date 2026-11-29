@@ -741,3 +741,180 @@
   font: inherit;
   font-size: 12px;
 }
+
+/* ---------- Мобильный хедер ---------- */
+
+.btn__icon {
+  display: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 720px) {
+  .admin-header {
+    flex-wrap: nowrap;
+    gap: 8px;
+    min-height: 56px;
+    padding: 8px 12px;
+  }
+  .admin-header__logo {
+    font-size: 17px;
+    flex: none;
+  }
+  /* Подсказка есть в справке (?) — в узком хедере она только мешает. */
+  .admin-header__hint {
+    display: none;
+  }
+  .admin-header__end {
+    gap: 6px;
+  }
+  .admin__error {
+    position: absolute;
+    top: 100%;
+    left: 8px;
+    right: 8px;
+    margin-top: 6px;
+    box-shadow: 0 6px 20px rgb(43 31 36 / 0.15);
+  }
+}
+
+@media (max-width: 480px) {
+  /* «Sign out» — иконкой, чтобы всё влезло в одну строку. */
+  .btn--signout {
+    width: 40px;
+    padding: 0;
+  }
+  .btn--signout .btn__icon {
+    display: block;
+  }
+  .btn--signout .btn__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .admin-header__status {
+    font-size: 12px;
+  }
+}
+
+/* ---------- Тач-экраны: кнопки под палец (≥ 44px) ---------- */
+
+@media (pointer: coarse) {
+  .btn {
+    min-height: 44px;
+  }
+  .btn--icon,
+  .btn--signout {
+    width: 44px;
+    height: 44px;
+  }
+  .btn--small {
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .accordion__title {
+    min-height: 48px;
+  }
+}
+
+/* ---------- Тач-перетаскивание ---------- */
+
+/* Без системного меню картинки и выделения текста при долгом нажатии. */
+.admin-card,
+.media-grid__item {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.admin-card img,
+.admin-card video,
+.media-grid__item img,
+.media-grid__item video {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* Поднятая карточка при перетаскивании пальцем. */
+@media (pointer: coarse) {
+  .admin-card[data-dragging],
+  .media-grid__item[data-dragging] {
+    opacity: 0.85;
+    transform: scale(0.96);
+    box-shadow: 0 12px 30px rgb(43 31 36 / 0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+}
+
+/* ---------- Модалки на маленьких экранах ---------- */
+
+.modal {
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 480px) {
+  .modal {
+    width: calc(100vw - 16px);
+    max-width: none;
+    max-height: calc(100dvh - 16px);
+  }
+  .modal__body {
+    padding: 16px;
+  }
+  .modal__foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .modal__move {
+    justify-content: space-between;
+  }
+  .modal__move .btn {
+    flex: 1;
+  }
+  .media-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+/* reCAPTCHA имеет фиксированную ширину 304px — на узких телефонах уменьшаем её,
+   иначе панель входа вылезает за экран. */
+@media (max-width: 400px) {
+  .admin--center {
+    padding: 12px;
+  }
+  .login {
+    padding: 16px;
+  }
+}
+
+/* Колонка не должна растягиваться под содержимое шире экрана. */
+.admin--center {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+@media (max-width: 360px) {
+  /* Ширина контейнера = видимая (уменьшенная) ширина виджета, чтобы раскладка не растягивалась. */
+  .recaptcha {
+    width: 256px;
+    min-height: 66px;
+    height: 66px;
+  }
+  .recaptcha > div {
+    transform: scale(0.84);
+    transform-origin: 0 0;
+  }
+}

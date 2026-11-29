@@ -147,3 +147,28 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 - База: cPanel → **Backup** или phpMyAdmin → Export.
 - Файлы работ: папка `public_html/api/uploads/`.
+
+## Безопасность — что уже настроено и что проверить после выкладки
+
+Уже в коде:
+
+- вход: пароль хранится как bcrypt-хеш, 5 неверных попыток → пауза 15 минут, капча Google;
+- сессия: cookie `httpOnly` + `SameSite=Lax` (+ `Secure` на https), выход после 12 часов бездействия
+  и через 7 дней в любом случае; смена пароля завершает все старые сессии;
+- все изменения в админке требуют CSRF-токен; SQL — только подготовленные запросы;
+- загрузки: тип проверяется по содержимому файла, имя генерирует сервер, скрипты в `uploads/` не выполняются,
+  у файлов `nosniff` и «песочница»;
+- заголовки: CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy` (в `public_html/.htaccess` и в API);
+- служебные файлы (`config.php`, `src/`, `bin/`, `data/`) снаружи закрыты.
+
+После выкладки проверь:
+
+1. `https://ваш-домен/api/config.php` и `https://ваш-домен/api/src/Db.php` → **403**.
+2. В DevTools → Network у главной страницы есть заголовок `Content-Security-Policy`
+   (если нет — на хостинге выключен `mod_headers`, напиши в поддержку Namecheap).
+3. В консоли браузера на сайте и в админке нет ошибок «Content Security Policy».
+4. Когда сайт стабильно открывается по https — раскомментируй `Strict-Transport-Security` в `public_html/.htaccess`.
+5. В `config.php` очищен `setup_token`, стоят **свои** ключи reCAPTCHA (не тестовые).
+
+Проверить CSP локально до выкладки: `npm.cmd run build`, затем `npm.cmd run preview` (при запущенном `npm.cmd run api`)
+и открыть http://localhost:4173.

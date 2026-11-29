@@ -4,14 +4,29 @@
     {
       "name": "dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3000
     },
     {
       "name": "api",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["scripts/dev-api.mjs"],
+      "runtimeArgs": [
+        "scripts/dev-api.mjs"
+      ],
       "port": 8000,
+      "autoPort": false
+    },
+    {
+      "name": "preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview"
+      ],
+      "port": 4173,
       "autoPort": false
     }
   ]

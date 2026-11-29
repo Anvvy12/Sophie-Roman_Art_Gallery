@@ -34,6 +34,16 @@ final class PasswordReset
         if ($user === null) {
             return;
         }
+        // Лимит и на пользователя, а не только на IP: с разных адресов коды тоже не заспамить.
+        $userKey = 'reset-user:' . $user['id'];
+        $perUser = (int) Db::one(
+            'SELECT COUNT(*) AS n FROM login_attempts WHERE ip = ? AND attempted_at >= ?',
+            [$userKey, $since],
+        )['n'];
+        if ($perUser >= self::MAX_REQUESTS) {
+            return; // тот же ответ, что и всегда, — без подсказок
+        }
+        Db::insert('INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)', [$userKey, time()]);
         $email = $user['email'] !== '' ? $user['email'] : (string) (config()['admin_email'] ?? '');
         if ($email === '') {
             error_log("Password reset: user {$user['username']} has no email");

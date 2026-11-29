@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { api, errorMessage as message } from '../api/client'
+import { api, ApiError, errorMessage as message } from '../api/client'
 import { ProjectGrid } from '../components/ProjectGrid'
 import { HOME_PATH } from '../router'
 import type { Card, Session } from '../types/card'
@@ -32,7 +32,14 @@ export default function AdminApp() {
     cardsRef.current = cards
   }, [cards])
 
-  const onError = (e: unknown) => setError(message(e))
+  const onError = (e: unknown) => {
+    // Сессия истекла или пароль сменили на другом устройстве — показываем вход, а не ошибку.
+    if (e instanceof ApiError && e.status === 401) {
+      setSession({ user: null, csrfToken: null })
+      return
+    }
+    setError(message(e))
+  }
 
   const upsert = (card: Card) =>
     setCards((list) =>
@@ -210,8 +217,17 @@ export default function AdminApp() {
           >
             ?
           </button>
-          <button type="button" className="btn" onClick={logout} title={`Signed in as ${user.username}`}>
-            Sign out
+          <button
+            type="button"
+            className="btn btn--signout"
+            onClick={logout}
+            title={`Signed in as ${user.username}`}
+            aria-label="Sign out"
+          >
+            <svg className="btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9" />
+            </svg>
+            <span className="btn__label">Sign out</span>
           </button>
         </span>
         {error && (

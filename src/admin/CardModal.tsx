@@ -163,7 +163,7 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
 
         <section className="card-form__hover">
           <h3>On hover</h3>
-          <p className="admin__hint">These play one after another when the cursor is over the card. Drag to reorder.</p>
+          <p className="admin__hint">These play one after another when a visitor hovers the card (on phones — while it’s on screen). Drag to reorder; on a touch screen, press and hold first.</p>
           <ul className="media-grid">
             {ordered.map((media, i) => (
               <li key={media.id} className="media-grid__item" {...itemProps(media.id)}>

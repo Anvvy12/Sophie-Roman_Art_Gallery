@@ -87,7 +87,7 @@ const SECTIONS: Section[] = [
         <li>
           <b>+ Add files</b> uploads several photos, GIFs or videos at once.
         </li>
-        <li>Drag the thumbnails to change their order — the numbers show the playing order.</li>
+        <li>Drag the thumbnails to change their order (on touch screens, press and hold first) — the numbers show the playing order.</li>
         <li>
           <b>✕</b> deletes a file (after you confirm). <b>Make main</b> swaps it with the main file.
         </li>
@@ -101,7 +101,11 @@ const SECTIONS: Section[] = [
         <li>Drag a card and hover it over another one — the grid rearranges live, so you see the result before letting go.</li>
         <li>Release anywhere in the grid to keep the new order. Press Esc while dragging to cancel.</li>
         <li>
-          On touch screens, where dragging doesn’t work, open a card and use <b>← Earlier</b> / <b>Later →</b>.
+          On a phone or tablet: <b>press and hold</b> a card until it lifts, then move your finger. Near the top or bottom
+          edge the page scrolls by itself. A quick swipe just scrolls the page.
+        </li>
+        <li>
+          You can also open a card and use <b>← Earlier</b> / <b>Later →</b>.
         </li>
         <li>New cards are added at the end.</li>
       </ul>
