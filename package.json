@@ -11,8 +11,8 @@
     "api": "node scripts/dev-api.mjs",
     "api:seed": "node scripts/dev-api.mjs backend/bin/seed.php",
     "api:admin": "node scripts/dev-api.mjs backend/bin/create-admin.php",
-    "build:demo": "tsc -b && vite build --mode demo",
-    "deploy:demo": "npm run build:demo && gh-pages -d dist-demo -e demo -a --nojekyll -m \"Deploy demo\" && gh-pages -d scripts/gh-pages-root -a --nojekyll -m \"Demo 404 redirect\""
+    "build:demo": "tsc -b && vite build --mode demo && node -e \"require('fs').copyFileSync('scripts/gh-pages-root/404.html','dist-demo/404.html')\"",
+    "deploy": "npm run build:demo && gh-pages -d dist-demo --nojekyll -m \"Deploy site (demo mode)\""
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <title>Sophie Roman</title>
     <script>
-      // GitHub Pages не умеет SPA-маршруты: прямая ссылка /demo/admin приходит сюда.
-      // Отправляем её в демо-приложение как ?p=admin — оно вернёт нормальный адрес.
-      var base = '/Sophie-Roman_Art_Gallery/demo/'
+      // GitHub Pages не умеет SPA-маршруты: прямая ссылка /admin приходит сюда.
+      // Отправляем её в приложение как ?p=admin — оно вернёт нормальный адрес.
+      var base = '/Sophie-Roman_Art_Gallery/'
       var path = location.pathname
       if (path.indexOf(base) === 0) {
         var query = location.search ? '&' + location.search.slice(1) : ''

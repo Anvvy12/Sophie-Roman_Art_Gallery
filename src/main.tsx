@@ -7,7 +7,7 @@ async function start() {
   // Условие именно через import.meta.env.MODE: Vite подставляет строку, и в обычной
   // сборке эта ветка (с динамическим импортом демо и всех фото) вырезается целиком.
   if (import.meta.env.MODE === 'demo') {
-    // Демо на GitHub Pages: прямые ссылки (например, /demo/admin) приходят через 404.html
+    // GitHub Pages: прямые ссылки (например, /admin) приходят через 404.html
     // как ?p=admin — возвращаем нормальный адрес.
     const params = new URLSearchParams(location.search)
     const path = params.get('p')

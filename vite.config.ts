@@ -30,8 +30,8 @@ const apiProxy = {
   },
 }
 
-/** Демо для показа без сервера: GitHub Pages, папка /demo/ рядом с текущим сайтом. */
-const DEMO_BASE = '/Sophie-Roman_Art_Gallery/demo/'
+/** Сборка для GitHub Pages (демо без сервера): сайт живёт по адресу /Sophie-Roman_Art_Gallery/. */
+const DEMO_BASE = '/Sophie-Roman_Art_Gallery/'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
