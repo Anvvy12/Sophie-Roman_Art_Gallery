@@ -8,7 +8,7 @@ public_html/            ← содержимое dist/ (сайт)
 public_html/api/        ← содержимое backend/ (API, загрузки)
 ```
 
-Админка: `https://ваш-домен/#/admin`.
+Админка: `https://ваш-домен/admin`.
 
 ## 1. PHP
 
@@ -40,7 +40,8 @@ npm.cmd run build
 
 Через cPanel → **File Manager** (или FTP):
 
-- всё из `dist/` → в `public_html/`;
+- всё из `dist/` → в `public_html/`, включая скрытый `.htaccess` — без него адрес `/admin`
+  (и обновление страницы на нём) будет отдавать 404;
 - всё из `backend/` → в `public_html/api/`, **кроме** `dev/`, `dev-router.php`, `data/app.sqlite`
   и содержимого `uploads/` (саму папку `uploads/` с её `.htaccess` — загрузить).
   Скрытые файлы `.htaccess` и `.user.ini` тоже нужны — в File Manager включи «Show Hidden Files».
@@ -88,7 +89,7 @@ curl.exe -X POST https://ваш-домен/api/setup -H "Content-Type: applicati
 ## 7. HTTPS
 
 cPanel → **SSL/TLS Status** → включи AutoSSL для домена. Чтобы всегда открывался https,
-добавь в начало `public_html/.htaccess` (создай файл, если его нет):
+добавь сразу после `RewriteEngine On` в `public_html/.htaccess`:
 
 ```apache
 RewriteEngine On

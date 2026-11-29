@@ -1,0 +1,10 @@
+# Сайт (public_html). Копируется Vite в dist/ как есть.
+# Прямые ссылки вроде /admin отдают index.html — дальше маршрут выбирает приложение.
+# Запросы /api/* обрабатывает public_html/api/.htaccess, здесь их не трогаем.
+Options -Indexes
+RewriteEngine On
+
+RewriteRule ^api(/|$) - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]

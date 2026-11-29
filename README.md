@@ -3,7 +3,7 @@
 Pinterest-сетка проектов художницы: основное фото или видео на карточке, при наведении листаются
 дополнительные фото, GIF и видео. Карточки ведутся через админку.
 
-- **Фронтенд:** React + Vite + TypeScript (`src/`), админка — `src/admin/`, открывается по `/#/admin`.
+- **Фронтенд:** React + Vite + TypeScript (`src/`), админка — `src/admin/`, открывается по `/admin`.
 - **Бэкенд:** PHP 8.1+ без фреймворков (`backend/`), база — MySQL на хостинге, SQLite локально.
 - **Выкладка на Namecheap:** см. [DEPLOY.md](DEPLOY.md).
 
@@ -24,7 +24,7 @@ npm.cmd run api   # PHP API на http://127.0.0.1:8000
 ```
 
 ```powershell
-npm.cmd run dev   # сайт на http://localhost:3000, админка — http://localhost:3000/#/admin
+npm.cmd run dev   # сайт на http://localhost:3000, админка — http://localhost:3000/admin
 ```
 
 Vite проксирует `/api` на PHP, поэтому локально всё работает на одном адресе, как на хостинге.

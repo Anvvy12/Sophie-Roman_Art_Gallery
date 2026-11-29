@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { api, errorMessage as message } from '../api/client'
+import { HOME_PATH } from '../router'
 import type { Session } from '../types/card'
 
 export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) {
@@ -46,7 +47,7 @@ export function LoginForm({ onLogin }: { onLogin: (session: Session) => void }) 
         <button type="submit" className="btn btn--primary btn--wide" disabled={busy}>
           {busy ? 'Входим…' : 'Войти'}
         </button>
-        <a href="#" className="admin__link">
+        <a href={HOME_PATH} className="admin__link">
           ← На сайт
         </a>
       </form>
