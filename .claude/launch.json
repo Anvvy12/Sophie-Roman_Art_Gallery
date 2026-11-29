@@ -28,6 +28,21 @@
       ],
       "port": 4173,
       "autoPort": false
+    },
+    {
+      "name": "demo",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--mode",
+        "demo",
+        "--port",
+        "4174"
+      ],
+      "port": 4174,
+      "autoPort": false,
+      "url": "http://localhost:4174"
     }
   ]
 }

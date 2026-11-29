@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { api, ApiError, errorMessage as message } from '../api/client'
 import { ProjectGrid } from '../components/ProjectGrid'
 import { HOME_PATH } from '../router'
+import { Link } from '../components/Link'
 import type { Card, Session } from '../types/card'
 import { CardModal, type CardActions } from './CardModal'
 import { HelpModal } from './HelpModal'
@@ -178,9 +179,14 @@ export default function AdminApp() {
   return (
     <div className="admin admin--grid">
       <header className="admin-header">
-        <a href={HOME_PATH} className="admin-header__logo" title="Open the site">
+        <Link href={HOME_PATH} className="admin-header__logo" title="Open the site">
           Sophie Roman
-        </a>
+        </Link>
+        {import.meta.env.MODE === 'demo' && (
+          <span className="demo-badge" title="Demo: changes stay in this browser tab and reset on reload">
+            Demo
+          </span>
+        )}
         <span className="admin-header__history">
           <button
             type="button"

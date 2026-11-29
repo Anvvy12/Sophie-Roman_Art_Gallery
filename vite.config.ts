@@ -30,11 +30,15 @@ const apiProxy = {
   },
 }
 
+/** Демо для показа без сервера: GitHub Pages, папка /demo/ рядом с текущим сайтом. */
+const DEMO_BASE = '/Sophie-Roman_Art_Gallery/demo/'
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   // На Namecheap сайт лежит в корне домена (public_html), API — в public_html/api.
-  base: '/',
+  base: mode === 'demo' ? DEMO_BASE : '/',
+  build: mode === 'demo' ? { outDir: 'dist-demo' } : undefined,
   server: {
     port: 3000,
     proxy: apiProxy,
@@ -49,4 +53,4 @@ export default defineConfig({
       'Referrer-Policy': 'strict-origin-when-cross-origin',
     },
   },
-})
+}))

@@ -1,11 +1,13 @@
 import { INSTAGRAM_URL } from '../config'
+import { HOME_PATH } from '../router'
+import { Link } from './Link'
 
 export function Header() {
   return (
     <header className="header">
-      <a className="header__logo" href={import.meta.env.BASE_URL} aria-label="Sophie Roman — home">
+      <Link className="header__logo" href={HOME_PATH} aria-label="Sophie Roman — home">
         Sophie Roman
-      </a>
+      </Link>
       <a className="header__link" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
         Instagram
       </a>

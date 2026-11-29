@@ -174,3 +174,25 @@ p {
   text-align: center;
   color: #7a6870;
 }
+
+/* ---------- Демо-сборка ---------- */
+
+.demo-pill {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: #c2406c;
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgb(43 31 36 / 0.3);
+}
+
+.demo-pill:hover,
+.demo-pill:focus-visible {
+  background: #a3335a;
+}

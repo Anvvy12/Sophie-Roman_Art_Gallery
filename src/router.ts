@@ -22,3 +22,10 @@ export function usePath(): string {
 
 export const ADMIN_PATH = `${base}/admin`
 export const HOME_PATH = `${base}/`
+
+/** Переход без перезагрузки страницы (сессия и состояние админки сохраняются). */
+export function navigate(to: string) {
+  history.pushState(null, '', to)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+  window.scrollTo(0, 0)
+}

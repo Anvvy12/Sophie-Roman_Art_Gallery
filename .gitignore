@@ -30,3 +30,4 @@ backend/uploads/*
 !backend/uploads/.htaccess
 backend/dev/local-admin.txt
 backend/data/mail.log
+dist-demo
