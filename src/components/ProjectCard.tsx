@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useInView } from '../hooks/useInView'
-import type { Card } from '../types/card'
+import type { Card, Media } from '../types/card'
 import { aspectRatioOf } from '../utils/aspect'
 import { MediaView } from './MediaView'
 
-/** Сколько показывается каждый кадр ховер-галереи, мс. Видео — дольше. */
+/** Сколько показывается каждый кадр галереи, мс. Видео — дольше, главное фото на телефоне — тоже. */
 const IMAGE_DURATION = 800
 const VIDEO_DURATION = 3000
+const MAIN_DURATION = 2000
 
 const canHover = () => window.matchMedia('(hover: hover)').matches
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -19,23 +20,27 @@ export function ProjectCard({ card }: { card: Card }) {
 
   const { main, secondary } = card
   const mainIsVideo = main?.type === 'video'
+  const touch = !canHover()
 
-  // На телефонах ховера нет: листаем, пока карточка на экране (если основное — не видео).
-  const active = canHover() ? hovered : inView && !mainIsVideo
+  // Компьютер: главное по умолчанию, при наведении листаются дополнительные.
+  // Телефон (ховера нет): пока карточка на экране, по кругу «главное → дополнительные → главное».
+  // Если главное — видео, на телефоне не листаем: видео играет само.
+  const frames: Media[] = touch ? [...(main ? [main] : []), ...secondary] : secondary
+  const active = touch ? inView && !mainIsVideo : hovered
   const cycling = active && secondary.length > 0 && !reducedMotion()
 
-  // Кадр ховер-галереи: 0..secondary.length-1. Первый показывается сразу при наведении.
-  const index = cycling ? step % secondary.length : -1
-  const current = index >= 0 ? secondary[index] : null
+  const index = cycling ? step % frames.length : -1
+  const current = index >= 0 ? frames[index] : null
 
   useEffect(() => {
     if (!cycling) return
-    const duration = current?.type === 'video' ? VIDEO_DURATION : IMAGE_DURATION
+    const duration =
+      current === main ? MAIN_DURATION : current?.type === 'video' ? VIDEO_DURATION : IMAGE_DURATION
     const id = window.setTimeout(() => setStep((s) => s + 1), duration)
     return () => window.clearTimeout(id)
-  }, [cycling, step, current?.type])
+  }, [cycling, step, current, main])
 
-  // Сбрасываем галерею, когда курсор ушёл.
+  // Сбрасываем галерею, когда курсор ушёл / карточка ушла с экрана.
   useEffect(() => {
     if (!cycling) return
     return () => setStep(0)
@@ -43,7 +48,7 @@ export function ProjectCard({ card }: { card: Card }) {
 
   // Файлы галереи монтируем по мере листания: текущий и следующий.
   const mounted = cycling ? Math.min(step + 2, secondary.length) : 0
-  const showMain = !cycling
+  const showMain = !cycling || current === main
 
   return (
     <article
@@ -56,8 +61,8 @@ export function ProjectCard({ card }: { card: Card }) {
       {main && (
         <MediaView media={main} visible={showMain} playing={mainIsVideo && inView && showMain} alt={card.title} />
       )}
-      {secondary.slice(0, mounted).map((media, i) => (
-        <MediaView key={media.id} media={media} visible={i === index} playing={i === index} />
+      {secondary.slice(0, mounted).map((media) => (
+        <MediaView key={media.id} media={media} visible={current === media} playing={current === media} />
       ))}
       <div className="card__caption">
         <h2 className="card__title">{card.title}</h2>

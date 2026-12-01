@@ -91,31 +91,24 @@ export default function AdminApp() {
         redo: async () => upsert(await api.updateCard(card.id, fields)),
       })
     },
-    async reorderMedia(card, ids) {
-      const before = card.secondary.map((m) => m.id)
-      const apply = async (order: number[]) => {
-        const fresh = cardsRef.current.find((c) => c.id === card.id)
-        const current = fresh ? fresh.secondary.map((m) => m.id) : order
-        upsert(await api.reorderMedia(card.id, normalize(order, current)))
-      }
-      upsert(await api.reorderMedia(card.id, ids))
-      history.record({ label: `hover order of “${card.title}”`, undo: () => apply(before), redo: () => apply(ids) })
-    },
-    async makeMain(card, mediaId) {
-      const beforeMain = card.main?.id
-      const beforeSecondary = card.secondary.map((m) => m.id)
-      const after = await api.makeMain(mediaId)
+    recordMedia(before, after) {
       upsert(after)
-      if (beforeMain === undefined) return // лицевой не было — откатывать нечего
-      const afterSecondary = after.secondary.map((m) => m.id)
-      const swap = async (main: number, secondary: number[]) => {
-        await api.makeMain(main)
-        upsert(await api.reorderMedia(card.id, secondary))
+      // Отменить можно только перестановки: удалённые файлы не вернуть, а загрузку отменять странно.
+      const files = (c: Card) => [c.main?.id, ...c.secondary.map((m) => m.id)].sort().join()
+      if (!before.main || !after.main || files(before) !== files(after)) return
+      const apply = async (main: number, order: number[]) => {
+        let fresh = cardsRef.current.find((c) => c.id === after.id) ?? after
+        if (fresh.main?.id !== main) fresh = await api.makeMain(main)
+        upsert(await api.reorderMedia(after.id, normalize(order, fresh.secondary.map((m) => m.id))))
       }
+      const beforeMain = before.main.id
+      const afterMain = after.main.id
+      const beforeOrder = before.secondary.map((m) => m.id)
+      const afterOrder = after.secondary.map((m) => m.id)
       history.record({
-        label: `main file of “${card.title}”`,
-        undo: () => swap(beforeMain, beforeSecondary),
-        redo: () => swap(mediaId, afterSecondary),
+        label: `files of “${after.title}”`,
+        undo: () => apply(beforeMain, beforeOrder),
+        redo: () => apply(afterMain, afterOrder),
       })
     },
   }

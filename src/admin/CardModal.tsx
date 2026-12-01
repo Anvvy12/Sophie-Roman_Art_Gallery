@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { api, ApiError, errorMessage } from '../api/client'
 import type { Card } from '../types/card'
+import { PartialSaveError, previewOf, saveDraft, useCardDraft, type SaveProgress } from './cardDraft'
 import { Thumb } from './Thumb'
 import { useConfirm } from './useConfirm'
 import { useDragOrder } from './useDragOrder'
-import { ACCEPT, useUploads } from './useUploads'
+import { ACCEPT } from './useUploads'
 
 /** Действия, которые попадают в историю (стрелки ↶ ↷ в хедере). */
 export interface CardActions {
   updateText: (card: Card, fields: Pick<Card, 'title' | 'location' | 'description'>) => Promise<void>
-  reorderMedia: (card: Card, ids: number[]) => Promise<void>
-  makeMain: (card: Card, mediaId: number) => Promise<void>
+  /** Файлы карточки сохранены: обновить сетку и, если это перестановка, записать в историю. */
+  recordMedia: (before: Card, after: Card) => void
 }
 
 interface Props {
@@ -25,13 +26,17 @@ interface Props {
   onError: (e: unknown) => void
 }
 
-/** Всё управление карточкой: тексты, лицевой файл, файлы для ховера, порядок, удаление. */
+/**
+ * Всё управление карточкой: тексты, лицевой файл, файлы для ховера, порядок, удаление.
+ * Тексты и файлы правятся в черновике и уходят на сервер одной кнопкой «Save changes».
+ */
 export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, onDeleted, onMove, onError }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [title, setTitle] = useState(card.title)
   const [location, setLocation] = useState(card.location)
   const [description, setDescription] = useState(card.description)
   const [saving, setSaving] = useState(false)
+  const [progress, setProgress] = useState<SaveProgress | null>(null)
   // Ошибки показываем прямо в окне: хедер с общим сообщением закрыт затемнением модалки.
   const [failure, setFailure] = useState<string | null>(null)
   const failureRef = useRef<HTMLParagraphElement>(null)
@@ -43,8 +48,8 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
     if (e instanceof ApiError && e.status === 401) return onError(e) // сессия истекла — админка покажет вход
     setFailure(errorMessage(e))
   }
-  const { items, busy, upload } = useUploads(onSaved, fail)
   const [confirm, confirmElement] = useConfirm()
+  const media = useCardDraft(card)
 
   // Если тексты карточки поменялись снаружи (отмена в хедере) — подтягиваем их в поля.
   const textKey = JSON.stringify([card.title, card.location, card.description])
@@ -55,39 +60,46 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
     setLocation(card.location)
     setDescription(card.description)
   }
-
-  /** true — получилось; при ошибке показывает её в окне. */
-  const run = async (action: () => Promise<unknown>): Promise<boolean> => {
-    setFailure(null)
-    try {
-      const result = await action()
-      if (result && typeof result === 'object' && 'id' in result) onSaved(result as Card)
-      return true
-    } catch (e) {
-      fail(e)
-      return false
-    }
+  // Файлы карточки поменялись (сохранили или отменили в хедере) — черновик начинаем заново.
+  const mediaKey = [card.main?.id, ...card.secondary.map((m) => m.id)].join()
+  const [syncedMedia, setSyncedMedia] = useState(mediaKey)
+  if (syncedMedia !== mediaKey) {
+    setSyncedMedia(mediaKey)
+    media.reset(card)
   }
 
-  const { ordered, itemProps } = useDragOrder(card.secondary, (ids) => run(() => actions.reorderMedia(card, ids)))
+  const hoverItems = media.draft.secondary.map((item) => ({ id: item.key, item }))
+  const { ordered, itemProps } = useDragOrder(hoverItems, media.reorder)
 
   useEffect(() => {
     ref.current?.showModal()
   }, [])
 
-  const dirty = title !== card.title || location !== card.location || description !== card.description
+  const textDirty = title !== card.title || location !== card.location || description !== card.description
+  const dirty = textDirty || media.dirty
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
-    if (!dirty || !title.trim()) return
+    if (!dirty || !title.trim() || saving) return
     setSaving(true)
-    await run(() => actions.updateText(card, { title, location, description }))
-    setSaving(false)
+    setFailure(null)
+    try {
+      if (textDirty) await actions.updateText(card, { title, location, description })
+      if (media.dirty) actions.recordMedia(card, await saveDraft(card, media.draft, setProgress))
+    } catch (err) {
+      if (err instanceof PartialSaveError) {
+        // Часть файлов уже на сервере — показываем карточку такой, какая она сейчас.
+        if (err.card !== card) onSaved(err.card)
+        fail(err.cause)
+      } else fail(err)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const close = async () => {
-    if (dirty && !(await confirm('You have unsaved text changes. Close without saving?', { okLabel: 'Close' })))
-      return
+    if (saving) return
+    if (dirty && !(await confirm('You have unsaved changes. Close without saving?', { okLabel: 'Close' }))) return
     ref.current?.close()
   }
 
@@ -97,14 +109,23 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
       danger: true,
     })
     if (!ok) return
-    if (await run(() => api.deleteCard(card.id))) onDeleted(card.id)
+    try {
+      await api.deleteCard(card.id)
+      onDeleted(card.id)
+    } catch (e) {
+      fail(e)
+    }
   }
 
   const pick = (role: 'main' | 'secondary') => (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? [])
     e.target.value = ''
-    upload(card.id, role === 'main' ? files.slice(0, 1) : files, role)
+    if (!files.length) return
+    if (role === 'main') media.replaceMain(files[0])
+    else media.add(files)
   }
+
+  const main = media.draft.main
 
   return (
     <dialog
@@ -112,7 +133,7 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
       className="modal"
       onClose={onClose}
       onCancel={(e) => {
-        // Esc: та же проверка несохранённых текстов, что и у крестика.
+        // Esc: та же проверка несохранённых изменений, что и у крестика.
         e.preventDefault()
         close()
       }}
@@ -142,12 +163,18 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
 
         <div className="card-form">
           <div className="card-form__main">
-            <Thumb media={card.main} className="thumb thumb--main" />
-            <label className={`btn btn--wide${busy ? ' is-disabled' : ''}`}>
-              {card.main ? 'Replace main file' : 'Upload main file'}
-              <input type="file" accept={ACCEPT} hidden disabled={busy} onChange={pick('main')} />
+            <div className="thumb-wrap">
+              <Thumb media={main && previewOf(main)} className="thumb thumb--main" />
+              {main?.kind === 'new' && <span className="thumb__new">Not saved</span>}
+            </div>
+            <label className={`btn btn--wide${saving ? ' is-disabled' : ''}`}>
+              {main ? 'Replace main file' : 'Upload main file'}
+              <input type="file" accept={ACCEPT} hidden disabled={saving} onChange={pick('main')} />
             </label>
-            <p className="admin__hint">Shown on the site by default. Videos play on their own, muted.</p>
+            <p className="admin__hint">
+              Shown on the site by default. Videos play on their own, muted. The old main file moves to “On hover” —
+              remove it there if you don’t need it.
+            </p>
           </div>
 
           <form className="card-form__fields" onSubmit={save}>
@@ -182,8 +209,15 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
               // и нажатие может прийтись мимо кнопки.
               onMouseDown={(e) => e.preventDefault()}
             >
-              {saving ? 'Saving…' : dirty ? 'Save' : 'Saved'}
+              {saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}
             </button>
+            {progress && (
+              <p className="uploads" aria-live="polite">
+                <span>Uploading {progress.name}</span>
+                <progress value={progress.progress} max={1} />
+              </p>
+            )}
+            {dirty && !saving && <p className="admin__hint">Text and file changes are saved together.</p>}
           </form>
         </div>
 
@@ -191,22 +225,21 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
           <h3>On hover</h3>
           <p className="admin__hint">These play one after another when a visitor hovers the card (on phones — while it’s on screen). Drag to reorder; on a touch screen, press and hold first.</p>
           <ul className="media-grid">
-            {ordered.map((media, i) => (
-              <li key={media.id} className="media-grid__item" {...itemProps(media.id)}>
+            {ordered.map(({ id, item }, i) => (
+              <li key={id} className="media-grid__item" {...itemProps(id)}>
                 <span className="media-grid__index">{i + 1}</span>
-                <Thumb media={media} />
+                <Thumb media={previewOf(item)} />
+                {item.kind === 'new' && <span className="thumb__new">Not saved</span>}
                 <div className="media-grid__actions">
-                  <button type="button" className="btn btn--small" onClick={() => run(() => actions.makeMain(card, media.id))}>
+                  <button type="button" className="btn btn--small" disabled={saving} onClick={() => media.makeMain(id)}>
                     Make main
                   </button>
                   <button
                     type="button"
                     className="btn btn--small btn--danger"
-                    aria-label="Delete file"
-                    onClick={async () =>
-                      (await confirm('Delete this file? This can’t be undone.', { okLabel: 'Delete', danger: true })) &&
-                      run(() => api.deleteMedia(media.id))
-                    }
+                    aria-label="Remove file"
+                    disabled={saving}
+                    onClick={() => media.remove(id)}
                   >
                     ✕
                   </button>
@@ -214,23 +247,17 @@ export function CardModal({ card, actions, isFirst, isLast, onClose, onSaved, on
               </li>
             ))}
             <li>
-              <label className={`media-grid__add${busy ? ' is-disabled' : ''}`}>
+              <label className={`media-grid__add${saving ? ' is-disabled' : ''}`}>
                 + Add files
                 <span>photos, GIFs, videos</span>
-                <input type="file" accept={ACCEPT} multiple hidden disabled={busy} onChange={pick('secondary')} />
+                <input type="file" accept={ACCEPT} multiple hidden disabled={saving} onChange={pick('secondary')} />
               </label>
             </li>
           </ul>
-
-          {busy && (
-            <ul className="uploads" aria-live="polite">
-              {items.map((u, i) => (
-                <li key={i}>
-                  <span>{u.name}</span>
-                  <progress value={u.progress} max={1} />
-                </li>
-              ))}
-            </ul>
+          {media.dirty && (
+            <p className="admin__hint">
+              File changes are applied when you press “Save changes”. Removed files are deleted then.
+            </p>
           )}
         </section>
 

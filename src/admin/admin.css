@@ -999,3 +999,34 @@
 .setup-form .admin__hint {
   margin: 0;
 }
+
+/* ---------- Unsaved draft files ---------- */
+
+.thumb-wrap {
+  position: relative;
+}
+
+/* Файл выбран, но ещё не загружен — уйдёт на сервер по «Save changes». */
+.thumb__new {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  z-index: 1;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #b4235a;
+  color: #fff;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.media-grid__item .thumb__new {
+  bottom: auto;
+  top: 34px;
+}
+
+.card-form__fields .uploads {
+  flex-direction: row;
+  align-items: center;
+  margin: 0;
+}

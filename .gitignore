@@ -31,3 +31,7 @@ backend/uploads/*
 backend/dev/local-admin.txt
 backend/data/mail.log
 deploy/
+
+# Локальные переменные окружения
+.env
+.env.*

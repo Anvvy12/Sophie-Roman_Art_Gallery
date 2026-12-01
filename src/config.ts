@@ -4,4 +4,5 @@ export const INSTAGRAM_URL = 'https://www.instagram.com/sofyromann/'
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api'
 
 /** Ссылка на загруженный файл: в базе хранится путь относительно API (uploads/...). */
-export const mediaUrl = (path: string) => `${API_URL}/${path}`
+/** Ссылка на файл; blob: — превью ещё не загруженного файла в админке. */
+export const mediaUrl = (path: string) => (path.startsWith('blob:') ? path : `${API_URL}/${path}`)
