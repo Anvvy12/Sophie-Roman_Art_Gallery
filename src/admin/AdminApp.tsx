@@ -3,6 +3,7 @@ import { api, ApiError, errorMessage as message } from '../api/client'
 import { ProjectGrid } from '../components/ProjectGrid'
 import { HOME_PATH } from '../router'
 import { Link } from '../components/Link'
+import { LOGO_URL } from '../config'
 import type { Card, Session } from '../types/card'
 import { CardModal, type CardActions } from './CardModal'
 import { HelpModal } from './HelpModal'
@@ -175,7 +176,7 @@ export default function AdminApp() {
     <div className="admin admin--grid">
       <header className="admin-header">
         <Link href={HOME_PATH} className="admin-header__logo" title="Open the site">
-          Sophie Roman
+          <img src={LOGO_URL} alt="Sophie Roman" width={219} height={240} />
         </Link>
         {isDemo && (
           <span className="demo-badge" title="Demo copy: data is reset to the original works every night">

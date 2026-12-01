@@ -6,7 +6,6 @@
   --fg: #fff;
   --gap: 6px;
   --font-body: 'Jost', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-  --font-logo: 'Permanent Marker', 'Jost', cursive;
   color-scheme: light;
 }
 
@@ -56,11 +55,16 @@ p {
 }
 
 .header__logo {
-  font-family: var(--font-logo);
-  font-size: clamp(24px, 3vw, 34px);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1;
+  display: block;
+  line-height: 0;
+}
+
+/* Логотип чёрный — в шапке сайта делаем его белым, с тенью для светлых фото. */
+.header__logo img {
+  display: block;
+  width: auto;
+  height: clamp(44px, 5vw, 60px);
+  filter: invert(1) drop-shadow(0 1px 6px rgb(0 0 0 / 0.55));
 }
 
 .header__link {
