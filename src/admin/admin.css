@@ -53,15 +53,12 @@
 }
 
 .admin-header__logo {
-  display: block;
-  flex: none;
-  line-height: 0;
-}
-
-.admin-header__logo img {
-  display: block;
-  width: auto;
-  height: 36px;
+  font-family: var(--font-logo);
+  font-size: 22px;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .admin-header__hint {
@@ -765,8 +762,9 @@
     min-height: 56px;
     padding: 8px 12px;
   }
-  .admin-header__logo img {
-    height: 30px;
+  .admin-header__logo {
+    font-size: 17px;
+    flex: none;
   }
   /* Подсказка есть в справке (?) — в узком хедере она только мешает. */
   .admin-header__hint {
