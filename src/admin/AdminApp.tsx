@@ -34,6 +34,20 @@ export default function AdminApp() {
     cardsRef.current = cards
   }, [cards])
 
+  // Админка не для поисковиков (на хостинге это же говорит заголовок X-Robots-Tag) и со своим заголовком вкладки.
+  useEffect(() => {
+    const meta = document.createElement('meta')
+    meta.name = 'robots'
+    meta.content = 'noindex, nofollow'
+    document.head.appendChild(meta)
+    const title = document.title
+    document.title = 'Admin — Sophie Roman'
+    return () => {
+      meta.remove()
+      document.title = title
+    }
+  }, [])
+
   const onError = (e: unknown) => {
     // Сессия истекла или пароль сменили на другом устройстве — показываем вход, а не ошибку.
     if (e instanceof ApiError && e.status === 401) {

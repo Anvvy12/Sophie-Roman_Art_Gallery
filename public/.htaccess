@@ -4,7 +4,13 @@
 Options -Indexes
 RewriteEngine On
 
+# www.roman-sophie-artist.art → roman-sophie-artist.art (один адрес сайта для поисковиков).
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+
 RewriteRule ^api(/|$) - [L]
+# Админка не должна попадать в поиск: метка NOINDEX → заголовок X-Robots-Tag ниже.
+RewriteRule ^admin(/|$) index.html [L,E=NOINDEX:1]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.html [L]
@@ -16,7 +22,7 @@ RewriteRule ^ index.html [L]
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://www.googletagmanager.com; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; media-src 'self' blob:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
     # Когда сайт уже точно работает по HTTPS — раскомментируй (браузеры запомнят «только https»):
     # Header always set Strict-Transport-Security "max-age=31536000"
 </IfModule>
@@ -26,6 +32,8 @@ RewriteRule ^ index.html [L]
 <IfModule mod_headers.c>
     SetEnvIfNoCase Host "^demo\." DEMO_HOST
     Header always set X-Robots-Tag "noindex, nofollow" env=DEMO_HOST
+    # /admin (после внутренней переадресации на index.html метка называется REDIRECT_NOINDEX).
+    Header always set X-Robots-Tag "noindex, nofollow" env=REDIRECT_NOINDEX
 </IfModule>
 
 # ---------- Кеширование ----------
@@ -42,12 +50,12 @@ RewriteRule ^ index.html [L]
     </FilesMatch>
 
     # Иконки без хеша в имени — на неделю.
-    <FilesMatch "\.(svg|ico|png)$">
+    <FilesMatch "\.(svg|ico|png|jpg)$">
         Header set Cache-Control "public, max-age=604800"
     </FilesMatch>
 </IfModule>
 
 # ---------- Сжатие текстовых файлов ----------
 <IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml application/xml text/xml text/plain
 </IfModule>

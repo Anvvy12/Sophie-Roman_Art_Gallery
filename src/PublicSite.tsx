@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from './api/client'
+import { ConsentBanner } from './components/ConsentBanner'
 import { Header } from './components/Header'
 import { ProjectGrid } from './components/ProjectGrid'
 import type { Card } from './types/card'
@@ -47,8 +48,11 @@ export function PublicSite() {
   return (
     <>
       <Header />
+      {/* Заголовок страницы для поисковиков и экранных дикторов; визуально его роль играет логотип. */}
+      <h1 className="sr-only">Sophie Roman — artist: stained glass, installations, painting and drawings</h1>
       {error && !cards && <p className="status">Couldn’t load the works. Please refresh the page in a moment.</p>}
       {cards && <ProjectGrid cards={cards} />}
+      <ConsentBanner />
     </>
   )
 }
