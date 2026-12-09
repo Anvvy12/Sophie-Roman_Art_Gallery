@@ -11,4 +11,4 @@ export const mediaUrl = (path: string) => (path.startsWith('blob:') ? path : `${
  * (analytics.google.com → Администратор → Потоки данных). Пусто — аналитика выключена.
  * Работает только на roman-sophie-artist.art, демо и локальная версия не считаются.
  */
-export const GA_MEASUREMENT_ID = ''
+export const GA_MEASUREMENT_ID = 'G-P18DLNB2PV'
