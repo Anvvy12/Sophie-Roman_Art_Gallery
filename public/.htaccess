@@ -32,8 +32,10 @@ RewriteRule ^ index.html [L]
 <IfModule mod_headers.c>
     SetEnvIfNoCase Host "^demo\." DEMO_HOST
     Header always set X-Robots-Tag "noindex, nofollow" env=DEMO_HOST
-    # /admin (после внутренней переадресации на index.html метка называется REDIRECT_NOINDEX).
+    # /admin. Apache после внутренней переадресации на index.html называет метку REDIRECT_NOINDEX,
+    # LiteSpeed (Namecheap) — NOINDEX; ставим для обоих вариантов.
     Header always set X-Robots-Tag "noindex, nofollow" env=REDIRECT_NOINDEX
+    Header always set X-Robots-Tag "noindex, nofollow" env=NOINDEX
 </IfModule>
 
 # ---------- Кеширование ----------
